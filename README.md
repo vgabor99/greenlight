@@ -3,6 +3,8 @@
 *"And if you gaze long into a screen, the screen also gazes into you."<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— Friedrich Nietzsche*
 
+![Greenlight in its enclosure, showing the All OK screen](docs/assets/greenlight.jpg)
+
 Greenlight is a battery-powered display that tells you whether the house is ready to be armed and left. Mounted
 next to the alarm panel at the entrance, it lists anything that needs attention first, such as a window or door
 left open or a light left on, and shows *All OK* when there is nothing to do.
