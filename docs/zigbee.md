@@ -69,8 +69,7 @@ There is nothing periodic while asleep.
   them while asleep, so the cached values are current.
 - `WAKE_REPORTS_DELAY_MS` (2 s) after the wake counter, when the view push has normally been handled, the rest
   follows: `dataset_hash`, `shown_view_id`, `awake` = true, Power Configuration, Occupancy.
-- After a pairing, when Z2M has no cached values, all of them are reported at once, the wake
-  counter last.
+- After a pairing, when Z2M has no cached values, all of them are reported at once, the wake counter last.
 - **While awake**: `awake` + `shown_view_id` every 30 s (heartbeat); `shown_view_id` after each accepted
   view; `dataset_hash` after each accepted dataset and after an out-of-sync view; `occupancy` when it changes
   (on when the PIR is active, off `OCCUPANCY_HOLD_MS` after it was last active); the battery when it changes

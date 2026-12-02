@@ -76,6 +76,9 @@ generated bitmaps instead of u8g2 fonts.
 - 2026-12-02: the INTERVIEW state and its *Connecting* screen were removed. After a join the device goes
   straight to ACTIVE, which holds the wake for `INTERVIEW_MS` and reports everything at once. INTERVIEW only
   waited out that minute; meanwhile it ignored a low battery, the heartbeat and the pair button.
+- 2026-12-02: the screens were named after the device states: *Pairing* became *Unpaired*, *Network search*
+  became *Pairing*. The *Pairing* screen now says "Párosítás" (it said "Hálózatkeresés", searching for network),
+  like *Unpaired*: the user knows the step as pairing, and the icon and the hint line tell the two screens apart.
 
 ## Rejected options
 

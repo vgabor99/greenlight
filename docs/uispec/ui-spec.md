@@ -82,8 +82,8 @@ no badge.
 
 A large outline icon, centred, with one line of bold text below; no header and no stale badge. Outline icons keep
 these screens apart from the solid check of *All OK*, and the single centred line keeps them apart from the problem
-list. *Pairing* adds a small hint line under the text that says what the user must do. The *Unpaired* screen has its own layout: two instruction lines
-under the title, with a slightly smaller icon.
+list. *Pairing* adds a small hint line under the text that says what the user must do. The *Unpaired* screen has
+its own layout: two instruction lines under the title, with a slightly smaller icon.
 
 | Screen | Situation | Icon | Text |
 |---|---|---|---|
