@@ -54,14 +54,14 @@ static void set_and_report(uint16_t cluster, uint16_t attribute, void *value)
 }
 
 /* LiPo charge in half percents (ZCL batteryPercentageRemaining, 200 = 100 %), interpolated in a rough open-circuit
- * voltage curve. */
+ * voltage curve. 100 % is what this device reads on a full cell (docs/zigbee.md#battery). */
 uint8_t zigbee_battery_half_percent(uint16_t mv)
 {
     static const struct {
         uint16_t mv;
         uint8_t  percent;
     } curve[] = {
-        {3300, 0}, {3500, 5}, {3600, 12}, {3700, 30}, {3800, 50}, {4000, 80}, {4200, 100},
+        {3300, 0}, {3500, 5}, {3600, 12}, {3700, 30}, {3800, 50}, {4000, 80}, {4100, 100},
     };
     const int points = sizeof(curve) / sizeof(curve[0]);
     if (mv <= curve[0].mv) {

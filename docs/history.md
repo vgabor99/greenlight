@@ -79,6 +79,8 @@ generated bitmaps instead of u8g2 fonts.
 - 2026-12-02: the screens were named after the device states: *Pairing* became *Unpaired*, *Network search*
   became *Pairing*. The *Pairing* screen now says "Párosítás" (it said "Hálózatkeresés", searching for network),
   like *Unpaired*: the user knows the step as pairing, and the icon and the hint line tell the two screens apart.
+- 2026-12-02: the battery shows 100 % at 4.1 V instead of 4.2 V. On the first full charge the device read at
+  most 4162 mV while charging and about 4110 mV after the charger cut off, so a full cell showed 91 %.
 
 ## Rejected options
 

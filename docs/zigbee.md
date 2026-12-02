@@ -180,8 +180,8 @@ view shows lines 0 and 2.
 ## Battery
 
 Once per wake the device reports `batteryPercentageRemaining` (half percents, from a rough LiPo curve: 3.3 V
-0 %, 3.5 V 5 %, 3.6 V 12 %, 3.7 V 30 %, 3.8 V 50 %, 4.0 V 80 %, 4.2 V 100 %, interpolated;
-`zigbee_battery_half_percent()`), `batteryAlarmState` (bit 0 = low) and the exact voltage as 0xFC8A
+0 %, 3.5 V 5 %, 3.6 V 12 %, 3.7 V 30 %, 3.8 V 50 %, 4.0 V 80 %, 4.1 V 100 %, interpolated;
+`zigbee_battery_half_percent()`; 4.1 V, not 4.2 V, is what the device reads on a full cell), `batteryAlarmState` (bit 0 = low) and the exact voltage as 0xFC8A
 `battery_mv`. The same reports go out at SHUTDOWN after a low battery
 ([When the device reports](#when-the-device-reports)). The static Power Configuration attributes are set from the
 start: `batterySize` 0x0031 = 2 (Other), `batteryQuantity` 0x0033 = 1, `batteryRatedVoltage` 0x0034 = 37 (3.7 V),
