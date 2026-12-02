@@ -184,7 +184,7 @@ static device_state_t run_boot(void)
 static device_state_t run_unpaired(void)
 {
     app_state_set_device_state(STATE_UNPAIRED);
-    keep_awake_for(IDLE_TIMEOUT_MS);  /* the Pairing screen stays up at least this long */
+    keep_awake_for(IDLE_TIMEOUT_MS);  /* the Unpaired screen stays up at least this long */
     for (;;) {
         if (pair_button_held_long()) {
             return STATE_PAIRING;

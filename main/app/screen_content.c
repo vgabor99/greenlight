@@ -21,8 +21,8 @@ static screen_kind_t choose_kind(const app_state_t *state)
     bool view_shown = state->shown.view.id != 0;
     switch (state->state) {
     case STATE_UNPAIRED:      return SCREEN_UNPAIRED;
-    case STATE_PAIRING:       return SCREEN_SEARCHING;
-    case STATE_ERASE_NETWORK: return SCREEN_SEARCHING;  /* pairing follows the restart */
+    case STATE_PAIRING:       return SCREEN_PAIRING;
+    case STATE_ERASE_NETWORK: return SCREEN_PAIRING;  /* pairing follows the restart */
     case STATE_BOOT:          return view_shown ? SCREEN_HOUSE : SCREEN_BLANK;
     case STATE_SLEEP:         return view_shown ? SCREEN_HOUSE : SCREEN_SYNCING;  /* a stale view beats none */
     default:                  return view_shown && !state->syncing && !state->out_of_sync ? SCREEN_HOUSE : SCREEN_SYNCING;

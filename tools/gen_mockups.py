@@ -52,7 +52,8 @@ NAME_FONT, STATE_FONT = (600, 24), (400, 22)
 OK_ICON, OK_ICON_PX, OK_TITLE, OK_LINES, OK_TITLE_FONT, OK_LINE_FONT = (125, 22), 150, 214, (248, 274), (700, 32), (400, 18)
 BADGE_CENTER, BADGE_RADIUS, BADGE_RING, BADGE_ICON_PX = (ROW_RIGHT_X - 17, 25), 17, 4, 24
 DEVICE_ICON_TOP, DEVICE_ICON_PX, DEVICE_TEXT, DEVICE_FONT, DEVICE_HINT, DEVICE_HINT_LIFT = 38, 150, 240, (700, 30), 250, 24
-PAIR_ICON_TOP, PAIR_ICON_PX, PAIR_TITLE, PAIR_LINES, PAIR_LINE_FONT = 24, 120, 180, (218, 250), (400, 22)
+UNPAIRED_ICON_TOP, UNPAIRED_ICON_PX, UNPAIRED_TITLE, UNPAIRED_LINES = 24, 120, 180, (218, 250)
+HINT_FONT = (400, 22)  # the device screens' hint line and the instruction lines of Unpaired
 
 
 def cached(name, url):
@@ -126,14 +127,14 @@ def device(screen):
     out = [icon(screen["icon"], (WIDTH - DEVICE_ICON_PX) // 2, DEVICE_ICON_TOP - lift, DEVICE_ICON_PX),
            text(screen["text"], WIDTH // 2, DEVICE_TEXT - lift, DEVICE_FONT, "middle")]
     if "hint" in screen:
-        out.append(text(screen["hint"], WIDTH // 2, DEVICE_HINT, PAIR_LINE_FONT, "middle"))
+        out.append(text(screen["hint"], WIDTH // 2, DEVICE_HINT, HINT_FONT, "middle"))
     return out
 
 
 def unpaired(screen):
-    out = [icon(screen["icon"], (WIDTH - PAIR_ICON_PX) // 2, PAIR_ICON_TOP, PAIR_ICON_PX),
-           text(screen["title"], WIDTH // 2, PAIR_TITLE, DEVICE_FONT, "middle")]
-    out += [text(s, WIDTH // 2, y, PAIR_LINE_FONT, "middle") for s, y in zip(screen["lines"], PAIR_LINES)]
+    out = [icon(screen["icon"], (WIDTH - UNPAIRED_ICON_PX) // 2, UNPAIRED_ICON_TOP, UNPAIRED_ICON_PX),
+           text(screen["title"], WIDTH // 2, UNPAIRED_TITLE, DEVICE_FONT, "middle")]
+    out += [text(s, WIDTH // 2, y, HINT_FONT, "middle") for s, y in zip(screen["lines"], UNPAIRED_LINES)]
     return out
 
 

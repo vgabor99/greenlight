@@ -18,7 +18,7 @@
     "lines": ["Ajtók, ablakok zárva", "Készülékek kikapcsolva"]},
   "unpaired": {"layout": "unpaired", "icon": "gesture-tap-hold", "title": "Párosítás",
     "lines": ["Engedélyezd a csatlakozást", "Nyomd a gombot 3 mp-ig"]},
-  "searching": {"layout": "device", "icon": "access-point", "text": "Hálózatkeresés",
+  "pairing": {"layout": "device", "icon": "access-point", "text": "Párosítás",
     "hint": "Engedélyezd a csatlakozást"},
   "syncing": {"layout": "device", "icon": "sync", "text": "Szinkronizálás"},
   "join_failed": {"layout": "device", "icon": "alert-outline", "text": "Csatlakozási hiba"},

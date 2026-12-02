@@ -61,9 +61,9 @@ The look is in the [UI spec](uispec/ui-spec.md#device-screens); the sizes as bui
 
 | Screen | Shown |
 |---|---|
-| Network search | PAIRING, ERASE_NETWORK (pairing follows the restart) |
+| Pairing | PAIRING, ERASE_NETWORK (pairing follows the restart) |
 | Synchronizing | REJOIN / ACTIVE with no view stored yet (also after a pairing), while dataset entries arrive (until their commit), and after an out-of-sync view |
-| Pairing | UNPAIRED, also after a pairing attempt timed out, and as the sleep screen after an unpaired wake |
+| Unpaired | UNPAIRED, also after a pairing attempt timed out, and as the sleep screen after an unpaired wake |
 | Join failed | as the sleep screen after a rejoin timeout |
 | Battery dead | as the sleep screen after a low battery: in LOW_BATTERY until USB power, or in SLEEP when the report was not confirmed ([behaviour.md](behaviour.md#low-battery)) |
 | Unknown error | as the sleep screen when the Zigbee stack did not start |

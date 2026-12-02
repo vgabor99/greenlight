@@ -34,10 +34,10 @@
 #define DEVICE_HINT_BASELINE 250  /* with a hint line, the icon and text move up by DEVICE_HINT_LIFT */
 #define DEVICE_HINT_LIFT     24
 
-#define PAIR_ICON_Y          94   /* "Párosítás": a smaller icon, the title and two instruction lines */
-#define PAIR_TITLE_BASELINE  180
-#define PAIR_LINE1_BASELINE  217
-#define PAIR_LINE2_BASELINE  249
+#define UNPAIRED_ICON_Y          94   /* a smaller icon, the title and two instruction lines */
+#define UNPAIRED_TITLE_BASELINE  180
+#define UNPAIRED_LINE1_BASELINE  217
+#define UNPAIRED_LINE2_BASELINE  249
 
 /* ---- House screens ---- */
 
@@ -136,7 +136,7 @@ static void draw_house(const screen_content_t *content)
     }
 }
 
-/* ---- Device screens: a large icon and one line, no header; some add a small hint line ("Párosítás" has its own
+/* ---- Device screens: a large icon and one line, no header; some add a small hint line (Unpaired has its own
  * layout with two instruction lines) ---- */
 
 static void draw_device_screen(const bitmap_icon_t *icon, const char *text, const char *hint)
@@ -151,10 +151,10 @@ static void draw_device_screen(const bitmap_icon_t *icon, const char *text, cons
 
 static void draw_unpaired(void)
 {
-    bitmap_draw_icon(&bitmap_icon_gesture_tap_hold, FRAMEBUFFER_WIDTH / 2, PAIR_ICON_Y);
-    bitmap_text_draw_centered(&bitmap_font_big, PAIR_TITLE_BASELINE, "Párosítás");
-    bitmap_text_draw_centered(&bitmap_font_hint, PAIR_LINE1_BASELINE, "Engedélyezd a csatlakozást");
-    bitmap_text_draw_centered(&bitmap_font_hint, PAIR_LINE2_BASELINE, "Nyomd a gombot 3 mp-ig");
+    bitmap_draw_icon(&bitmap_icon_gesture_tap_hold, FRAMEBUFFER_WIDTH / 2, UNPAIRED_ICON_Y);
+    bitmap_text_draw_centered(&bitmap_font_big, UNPAIRED_TITLE_BASELINE, "Párosítás");
+    bitmap_text_draw_centered(&bitmap_font_hint, UNPAIRED_LINE1_BASELINE, "Engedélyezd a csatlakozást");
+    bitmap_text_draw_centered(&bitmap_font_hint, UNPAIRED_LINE2_BASELINE, "Nyomd a gombot 3 mp-ig");
 }
 
 void status_screen_draw(const screen_content_t *content)
@@ -163,8 +163,8 @@ void status_screen_draw(const screen_content_t *content)
     case SCREEN_BLANK:       break;
     case SCREEN_HOUSE:       draw_house(content); break;
     case SCREEN_UNPAIRED:    draw_unpaired(); break;
-    case SCREEN_SEARCHING:
-        draw_device_screen(&bitmap_icon_access_point, "Hálózatkeresés", "Engedélyezd a csatlakozást");
+    case SCREEN_PAIRING:
+        draw_device_screen(&bitmap_icon_access_point, "Párosítás", "Engedélyezd a csatlakozást");
         break;
     case SCREEN_SYNCING:     draw_device_screen(&bitmap_icon_sync, "Szinkronizálás", NULL); break;
     case SCREEN_JOIN_FAILED: draw_device_screen(&bitmap_icon_alert_outline, "Csatlakozási hiba", NULL); break;
