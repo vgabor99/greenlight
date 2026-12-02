@@ -69,7 +69,7 @@ There is nothing periodic while asleep.
   them while asleep, so the cached values are current.
 - `WAKE_REPORTS_DELAY_MS` (2 s) after the wake counter, when the view push has normally been handled, the rest
   follows: `dataset_hash`, `shown_view_id`, `awake` = true, Power Configuration, Occupancy.
-- In INTERVIEW (after a pairing, when Z2M has no cached values) all of them are reported at once, the wake
+- After a pairing, when Z2M has no cached values, all of them are reported at once, the wake
   counter last.
 - **While awake**: `awake` + `shown_view_id` every 30 s (heartbeat); `shown_view_id` after each accepted
   view; `dataset_hash` after each accepted dataset and after an out-of-sync view; `occupancy` when it changes
@@ -239,5 +239,5 @@ a re-pair. Installing it: the `deploy-ha` skill.
 Cheapest first: restart Z2M (it reloads definitions); correct the Z2M side and republish; remove the device in
 Z2M and pair again (hold the pair button 3 s: the device erases its network and pairs,
 [behaviour.md](behaviour.md#pairing)); as a last resort delete the device entry from `data/database.db` with
-Z2M stopped. The Z2M frontend also has a re-interview action, which needs the device awake, hence the 60 s
-`INTERVIEW_MS`.
+Z2M stopped. The Z2M frontend also has a re-interview action, which needs the device awake: start it while
+someone keeps the PIR active.

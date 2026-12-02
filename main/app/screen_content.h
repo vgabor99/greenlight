@@ -11,7 +11,6 @@ typedef enum {
     SCREEN_HOUSE,        /* the shown view: its lines, or All OK when it has none */
     SCREEN_UNPAIRED,     /* not paired: how to pair */
     SCREEN_SEARCHING,    /* pairing */
-    SCREEN_JOINING,      /* joined, the Z2M interview */
     SCREEN_SYNCING,      /* no view yet, or a dataset sync under way */
     SCREEN_JOIN_FAILED,  /* the rejoin failed */
     SCREEN_BATTERY_DEAD, /* to sleep with in LOW_BATTERY */

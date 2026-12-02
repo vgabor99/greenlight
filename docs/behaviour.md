@@ -35,7 +35,6 @@ stateDiagram-v2
     state ERASE_NETWORK
     state UNPAIRED
     state PAIRING
-    state INTERVIEW
     state SHUTDOWN
     state LOW_BATTERY
     [*] --> SLEEP
@@ -51,8 +50,7 @@ stateDiagram-v2
     ACTIVE --> SHUTDOWN: IDLE_TIMEOUT_MS expired or battery low
     UNPAIRED --> PAIRING: pair button held 3 s
     PAIRING --> UNPAIRED: PAIRING_WINDOW_MS over
-    PAIRING --> INTERVIEW: joined
-    INTERVIEW --> ACTIVE: INTERVIEW_MS over
+    PAIRING --> ACTIVE: joined
     PAIRING --> SHUTDOWN: battery low
     UNPAIRED --> SHUTDOWN: IDLE_TIMEOUT_MS expired or battery low
     BOOT --> SHUTDOWN: stack did not start or panel failed
@@ -69,8 +67,7 @@ The same in text (the screen each state shows is in [display.md](display.md#devi
 | **SLEEP** | deep sleep, nothing runs | PIR active or pair button pressed -> BOOT |
 | **BOOT** | first the battery check, before the radio and the panel; then init, read the stored dataset and view from NVS (none after an erase: `dataset_hash = 0`, `shown_view_id = 0`), check the stack for a stored network | battery low and latched -> LOW_BATTERY (panel untouched); battery low, not latched: boot on, so ACTIVE reports it ([Low battery](#low-battery)); stack not started within `STACK_START_TIMEOUT_MS` -> SHUTDOWN (*Unknown error* screen); panel init or boot clear failed -> SHUTDOWN once the stack is up (nothing drawn); paired -> REJOIN; unpaired and `pair_now` flag set -> PAIRING (flag cleared); unpaired -> UNPAIRED |
 | **UNPAIRED** | shows the *Pairing* screen (how to pair); `IDLE_TIMEOUT_MS` runs as usual (activity keeps it awake, so the hold can complete) | pair button held `PAIR_BUTTON_HOLD_MS` -> PAIRING; `IDLE_TIMEOUT_MS` expired, no hold left -> SHUTDOWN; battery low -> SHUTDOWN |
-| **PAIRING** | network steering; ignores the PIR | joined -> INTERVIEW; `PAIRING_WINDOW_MS` over -> UNPAIRED; battery low -> SHUTDOWN |
-| **INTERVIEW** | awake and answering Z2M; ignores the PIR; reports the wake state so HA can already sync the dataset and push the view | `INTERVIEW_MS` over -> ACTIVE |
+| **PAIRING** | network steering; ignores the PIR | joined -> ACTIVE, held `INTERVIEW_MS` and with every report sent ([After the join](#pairing)); `PAIRING_WINDOW_MS` over -> UNPAIRED; battery low -> SHUTDOWN |
 | **REJOIN** | restores the network from NVS and rejoins; the stored view is on screen | joined -> ACTIVE; pair button held `PAIR_BUTTON_HOLD_MS` -> ERASE_NETWORK (so a device whose network is gone can be paired again); `REJOIN_TIMEOUT_MS` expired -> SHUTDOWN |
 | **ACTIVE** | listens continuously, receives pushes, redraws, reports; heartbeat every `HEARTBEAT_MS` | `IDLE_TIMEOUT_MS` expired, no hold left (and `VIEW_WAIT_MS` passed or a view arrived) -> SHUTDOWN; pair button held `PAIR_BUTTON_HOLD_MS` -> ERASE_NETWORK; battery low -> SHUTDOWN |
 | **ERASE_NETWORK** | set the `pair_now` flag, clear the stored dataset and view, polite leave, erase the Zigbee storage, restart | restart -> BOOT (-> PAIRING) |
@@ -96,7 +93,7 @@ Rules that keep it simple:
 | `DATASET_SYNC_HOLD_MS` | 20 s | each `ds_entry` and `ds_commit` keeps the device awake this long, for the next part or the view after the commit ([zigbee.md](zigbee.md#dataset-sync)). |
 | `RESYNC_HOLD_MS` | 20 s | an out-of-sync view keeps the device awake this long, for HA to see `dataset_hash` and start the sync ([zigbee.md](zigbee.md#view-push)). |
 | `PAIRING_WINDOW_MS` | 180 s | length of the pairing window. |
-| `INTERVIEW_MS` | 60 s | time to stay awake after joining, for the Z2M interview. |
+| `INTERVIEW_MS` | 60 s | after a join, ACTIVE stays awake at least this long, for the Z2M interview. |
 | `PAIR_BUTTON_HOLD_MS` | 3 s | pair button hold: start pairing (unpaired) or clear the network and start pairing (paired). |
 | `STACK_START_TIMEOUT_MS` | 30 s | BOOT waits this long for the Zigbee stack to report whether it restored a network ([Pairing](#pairing)). |
 | `REJOIN_TIMEOUT_MS` | 15 s | give up a rejoin after this long (a rejoin normally takes about 1.5 s). |
@@ -151,9 +148,12 @@ the battery:
   *Unknown error* screen.
 - **PAIRING** runs BDB network steering with retries for `PAIRING_WINDOW_MS`. The user enables "Permit join" in
   Zigbee2MQTT meanwhile.
-- **INTERVIEW**: Z2M reads the Basic cluster attributes and so on (several seconds, sometimes tens). Z2M stores
-  the identity it reads ([zigbee.md](zigbee.md#identity-and-freeze-rules)). HA can already sync the dataset and
-  push the first view (`dataset_hash = 0` and `shown_view_id = 0` differ from anything HA has).
+- **After the join** the device goes to ACTIVE, and Z2M interviews it: it reads the Basic cluster attributes and
+  so on (several seconds, sometimes tens), and stores the identity it reads
+  ([zigbee.md](zigbee.md#identity-and-freeze-rules)). These reads do not keep the device awake, so the join holds
+  the wake for `INTERVIEW_MS`. The device reports everything at once
+  ([zigbee.md](zigbee.md#when-the-device-reports)), so HA can already sync the dataset and push the first view
+  (`dataset_hash = 0` and `shown_view_id = 0` differ from anything HA has).
 - **ERASE_NETWORK** sets `pair_now` and clears the stored dataset and view, then calls
   `zigbee_erase_network()`: a polite leave (`ezb_bdb_reset_via_local_action()`), then
   `esp_zigbee_factory_reset()`, which erases the Zigbee storage and restarts the chip, so the next BOOT goes

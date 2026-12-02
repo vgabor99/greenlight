@@ -48,7 +48,6 @@ void sample_screens_dump(void)
     } device_screens[] = {
         {STATE_UNPAIRED, FAILURE_NONE, "unpaired"},
         {STATE_PAIRING, FAILURE_NONE, "searching"},
-        {STATE_INTERVIEW, FAILURE_NONE, "joining"},
         {STATE_ACTIVE, FAILURE_NONE, "syncing"},
         {STATE_SLEEP, FAILURE_JOIN_FAILED, "join_failed"},
         {STATE_LOW_BATTERY, FAILURE_LOW_BATTERY, "battery"},

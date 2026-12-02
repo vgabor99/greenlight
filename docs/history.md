@@ -73,6 +73,9 @@ generated bitmaps instead of u8g2 fonts.
 - 2026-11-22: a wake loads the frame the panel went to sleep with (kept in RTC memory) into the controller,
   instead of clearing the panel. The boot clear was there only to give the controller a known previous frame for
   partial updates; it made the screen flash at every wake and cost about 0.5 s of panel drive.
+- 2026-12-02: the INTERVIEW state and its *Connecting* screen were removed. After a join the device goes
+  straight to ACTIVE, which holds the wake for `INTERVIEW_MS` and reports everything at once. INTERVIEW only
+  waited out that minute; meanwhile it ignored a low battery, the heartbeat and the pair button.
 
 ## Rejected options
 

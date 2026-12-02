@@ -210,7 +210,10 @@ static device_state_t run_pairing(void)
         if (zigbee_is_joined()) {
             zigbee_stop_pairing();
             ESP_LOGI(TAG, "joined after %lu ms", (unsigned long)elapsed_ms(start));
-            return STATE_INTERVIEW;
+            keep_awake_for(INTERVIEW_MS);  /* Z2M's interview reads do not hold the wake */
+            report_wake_state();  /* Z2M has no cached state yet: everything, the wake counter last */
+            zigbee_report_wake_count(wake_number);
+            return STATE_ACTIVE;
         }
         if (battery_ran_low()) {
             zigbee_stop_pairing();
@@ -221,19 +224,6 @@ static device_state_t run_pairing(void)
     zigbee_stop_pairing();
     ESP_LOGW(TAG, "pairing window over");
     return STATE_UNPAIRED;
-}
-
-static device_state_t run_interview(void)
-{
-    app_state_set_device_state(STATE_INTERVIEW);
-    report_wake_state();  /* Z2M has no cached state yet: everything, the wake counter last */
-    zigbee_report_wake_count(wake_number);
-    ESP_LOGI(TAG, "staying awake for %d ms", INTERVIEW_MS);
-    TickType_t start = xTaskGetTickCount();
-    while (elapsed_ms(start) < INTERVIEW_MS) {  /* the PIR is ignored here */
-        display_wait_ms(20);
-    }
-    return STATE_ACTIVE;
 }
 
 static device_state_t run_rejoin(void)
@@ -385,7 +375,6 @@ void state_machine_run(void)
         case STATE_BOOT:          next = run_boot(); break;
         case STATE_UNPAIRED:      next = run_unpaired(); break;
         case STATE_PAIRING:       next = run_pairing(); break;
-        case STATE_INTERVIEW:     next = run_interview(); break;
         case STATE_REJOIN:        next = run_rejoin(); break;
         case STATE_ACTIVE:        next = run_active(); break;
         case STATE_ERASE_NETWORK: next = run_erase_network(); break;

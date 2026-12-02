@@ -117,7 +117,7 @@ ICONS = [
     ("sync_badge", 0xF04E6, 24),          # stale badge, drawn white on a black disc
     ("check_circle", 0xF05E0, 152),       # Minden OK
     ("gesture_tap_hold", 0xF0D77, 120),   # Párosítás
-    ("access_point", 0xF0003, 150),       # Hálózatkeresés, Csatlakozva
+    ("access_point", 0xF0003, 150),       # Hálózatkeresés
     ("sync", 0xF04E6, 150),               # Szinkronizálás
     ("alert_outline", 0xF002A, 150),      # Csatlakozási hiba, Ismeretlen hiba
     ("battery_outline", 0xF008E, 150),    # Akkumulátor lemerült

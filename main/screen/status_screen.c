@@ -166,7 +166,6 @@ void status_screen_draw(const screen_content_t *content)
     case SCREEN_SEARCHING:
         draw_device_screen(&bitmap_icon_access_point, "Hálózatkeresés", "Engedélyezd a csatlakozást");
         break;
-    case SCREEN_JOINING:     draw_device_screen(&bitmap_icon_access_point, "Csatlakozva", "Mindjárt kész"); break;
     case SCREEN_SYNCING:     draw_device_screen(&bitmap_icon_sync, "Szinkronizálás", NULL); break;
     case SCREEN_JOIN_FAILED: draw_device_screen(&bitmap_icon_alert_outline, "Csatlakozási hiba", NULL); break;
     case SCREEN_BATTERY_DEAD: draw_device_screen(&bitmap_icon_battery_outline, "Akkumulátor lemerült", NULL); break;

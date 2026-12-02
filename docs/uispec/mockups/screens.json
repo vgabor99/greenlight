@@ -20,7 +20,6 @@
     "lines": ["Engedélyezd a csatlakozást", "Nyomd a gombot 3 mp-ig"]},
   "searching": {"layout": "device", "icon": "access-point", "text": "Hálózatkeresés",
     "hint": "Engedélyezd a csatlakozást"},
-  "joining": {"layout": "device", "icon": "access-point", "text": "Csatlakozva", "hint": "Mindjárt kész"},
   "syncing": {"layout": "device", "icon": "sync", "text": "Szinkronizálás"},
   "join_failed": {"layout": "device", "icon": "alert-outline", "text": "Csatlakozási hiba"},
   "battery": {"layout": "device", "icon": "battery-outline", "text": "Akkumulátor lemerült"},

@@ -82,15 +82,13 @@ no badge.
 
 A large outline icon, centred, with one line of bold text below; no header and no stale badge. Outline icons keep
 these screens apart from the solid check of *All OK*, and the single centred line keeps them apart from the problem
-list. The two pairing steps add a small hint line under the text: *Network search* says what the user must do,
-*Connecting* that it worked and is almost done. The *Pairing* screen has its own layout: two instruction lines
+list. *Network search* adds a small hint line under the text that says what the user must do. The *Pairing* screen has its own layout: two instruction lines
 under the title, with a slightly smaller icon.
 
 | Screen | Situation | Icon | Text |
 |---|---|---|---|
 | Pairing | not paired: out of the box, and after a failed pairing attempt | `gesture-tap-hold` | Párosítás / Engedélyezd a csatlakozást / Nyomd a gombot 3 mp-ig (Pairing / Allow joining / Hold the button for 3 s) |
 | Network search | Zigbee pairing | `access-point` | Hálózatkeresés / Engedélyezd a csatlakozást (Searching for network / Allow joining) |
-| Connecting | Zigbee interview | `access-point` | Csatlakozva / Mindjárt kész (Connected / Almost done) |
 | Synchronizing | waiting for data from HA | `sync` | Szinkronizálás (syncing) |
 | Join failed | a paired device failed to rejoin its network | `alert-outline` | Csatlakozási hiba (Connection error) |
 | Battery dead | battery dead | `battery-outline` | Akkumulátor lemerült (Battery dead) |
@@ -100,9 +98,8 @@ A failed pairing attempt goes back to *Pairing*, which says what to do; *Join fa
 
 <table>
 <tbody><tr><td><img src="mockups/unpaired.png" alt="Pairing" title="Pairing"></td><td><img src="mockups/searching.png" alt="Network search" title="Network search"></td></tr></tbody>
-<tbody><tr><td><img src="mockups/joining.png" alt="Connecting" title="Connecting"></td><td><img src="mockups/syncing.png" alt="Synchronizing" title="Synchronizing"></td></tr></tbody>
-<tbody><tr><td><img src="mockups/join_failed.png" alt="Join failed" title="Join failed"></td><td><img src="mockups/battery.png" alt="Battery dead" title="Battery dead"></td></tr></tbody>
-<tbody><tr><td><img src="mockups/error.png" alt="Unknown error" title="Unknown error"></td></tr></tbody>
+<tbody><tr><td><img src="mockups/syncing.png" alt="Synchronizing" title="Synchronizing"></td><td><img src="mockups/join_failed.png" alt="Join failed" title="Join failed"></td></tr></tbody>
+<tbody><tr><td><img src="mockups/battery.png" alt="Battery dead" title="Battery dead"></td><td><img src="mockups/error.png" alt="Unknown error" title="Unknown error"></td></tr></tbody>
 </table>
 
 ## Layout and type
@@ -143,7 +140,7 @@ Material Design Icons 7.4.47.
 |---|---|---|
 | Icon | 150 px, outline | centred on x 200, box top y 38 (14 with a hint line) |
 | Text | Inter Bold (700) 30 px | centred, baseline 240 (216 with a hint line) |
-| Hint line (*Network search*, *Connecting*) | Inter Regular (400) 22 px | centred, baseline 250 |
+| Hint line (*Network search*) | Inter Regular (400) 22 px | centred, baseline 250 |
 
 With a hint line, the icon and the text move up 24 px, so that the content stays centred vertically.
 
