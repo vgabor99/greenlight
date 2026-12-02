@@ -2,7 +2,8 @@
 
 ## Status
 
-As of 2026-11-11, working end to end on the bench, with the device in the lobby:
+As of 2026-12-02, the device is assembled on its PCB, in its enclosure and on its battery, and is being evaluated at
+its final location at the entrance. It works end to end:
 
 - **Real**: the e-paper driver and the designed screens, the PIR and the pair button, the state machine, deep
   sleep with wake on D0 / D1, Zigbee (pairing, rejoin, reports, view and dataset writes), the Z2M converter,
@@ -11,8 +12,8 @@ As of 2026-11-11, working end to end on the bench, with the device in the lobby:
 - **USB sense** on the XIAO's MTDO pad (GPIO7) is real too, and wakes LOW_BATTERY
   ([firmware.md](firmware.md#battery-and-usb-power)). The console can still override the voltage and USB power
   for bench tests.
-- **Breadboard**: the display GND contact still causes occasional BUSY hangs
-  ([hardware.md](hardware.md#busy-hang)); the battery divider is 681k/681k with 100 nF, not the PCB's 1M/1M.
+- **On the PCB**, the battery reading and the USB sense are checked
+  ([hardware.md](hardware.md#power-and-battery)).
 
 ## Open questions
 
@@ -37,15 +38,13 @@ As of 2026-11-11, working end to end on the bench, with the device in the lobby:
 - Wake delivery with the device next to the coordinator: if clean, the Tuya routers' handling of a rejoined
   sleepy child is the cause of the post-wake losses; if still lossy, look at the device's stack after a reboot
   ([wake delivery bench](research/wake-delivery-bench.md)).
+- No BUSY hang on the PCB: its soldered display GND should fix them ([hardware.md](hardware.md#busy-hang)).
+- The sleep current, measured on the battery.
+- The panel module is off in deep sleep, because RST low cuts its supply
+  ([hardware.md](hardware.md#power-and-battery)): about 0 V at the RT9193's VIN (pin 1) and EN (pin 3), or about
+  0 uA in series with the module's VCC wire (short the meter while the board is awake: a refresh draws mA).
 
 ## Future work
-
-**Hardware**: the PCB, whose soldered display GND fixes the BUSY hang ([hardware.md](hardware.md#busy-hang)); the
-sleep current measured on the battery; the dividers on the PCB ([hardware.md](hardware.md#power-and-battery)).
-The panel module should be off in deep sleep, because RST low cuts its supply
-([hardware.md](hardware.md#power-and-battery)). To confirm in deep sleep: about 0 V at the RT9193's VIN (pin 1) and
-EN (pin 3), or about 0 uA in series with the module's VCC wire (short the meter while the board is awake: a
-refresh draws mA).
 
 **Reserved attributes** (0xFC8A; append-only ids, so they can be added without a re-pair; each also needs a line
 in the converter):

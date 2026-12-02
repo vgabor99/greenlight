@@ -11,10 +11,7 @@ The schematic and the board are a KiCad 10 project in [hardware/](../hardware/) 
 | **PIR**               | Panasonic EKMB1205111 (2 uA, dT=4°C, 36°x150°) on 3V3                                                | Ultra low-power<br>High sensitivity<br>Wide lens fits the shape of the room<br>Voltage levels compatible with the 3.3V board                             |
 | **Pair button**       | Right-angle tactile switch (AliExpress, generic, sold as 6x6x5): body 7.5 x 7 mm, SPST, through hole, Ø3.5 actuator centred 4 mm above the PCB, its tip 5 mm in front of the switch pins; footprint `SW_Tactile_SPST_Angled_PTS645Vx31-2LFS` (same pin layout), its peg holes widened on the board from 1.3 to 1.5 mm for the snap-in legs, which are soldered to GND | User facing button for (re-) pairing<br>Right angle: hidden inside the enclosure, pressed with a pin through its bottom                                       |
 | **Resistors, capacitors** | SMD, 0603 (C2 1206); values and LCSC part numbers in the schematic, uses in [Pins](#pins) and [Power and battery](#power-and-battery) | JLCPCB basic parts, placed by JLCPCB ([Board](#board))                                                                                   |
-| **Battery** (planned) | 1000 mAh LiPo cell with a protection circuit and a JST SH plug                                       | Long battery life<br>Protect the battery from under- and overvoltage<br>Not burning my home down                                                        |
-
-The battery voltage and USB power are measured on the breadboard
-([firmware.md](firmware.md#battery-and-usb-power)); the PCB is not built yet.
+| **Battery**           | 1000 mAh LiPo cell with a protection circuit and a JST SH plug                                       | Long battery life<br>Protect the battery from under- and overvoltage<br>Not burning my home down                                                        |
 
 ## Pins
 
@@ -126,8 +123,8 @@ Cause (found 2026-10-14/15): a bad display GND contact on the breadboard. A stre
 of the display's GND jumper. Ruled out: radio TX (bursts of reports during the refresh), pixel density, refresh
 count, time awake.
 
-Fix: a solid display GND, which the PCB's soldered wires and ground fill give. Until it is built, don't touch the
-breadboard while it refreshes. The firmware does not recover on purpose
+Fix: a solid display GND, which the PCB's soldered wires and ground fill give (still to confirm,
+[roadmap.md](roadmap.md#remaining-checks)). The firmware does not recover on purpose
 ([behaviour.md](behaviour.md#failure-modes)).
 
 No bulk capacitor at the display: C2 (100 uF) and C3 (100 nF) have footprints at the panel wire holes but are not
@@ -150,7 +147,7 @@ fitted (DNP), and get soldered on only if the board shows supply trouble. Reason
 
 - The ESP32-C6 cannot switch itself off; deep sleep is its floor. On the XIAO the cell, the charger and the
   system share the BAT pad, so a switch that cuts the system would also stop charging.
-- The battery (planned) plugs into a JST SH pigtail soldered to the PCB (J3), so it can be unplugged or swapped without
+- The battery plugs into a JST SH pigtail soldered to the PCB (J3), so it can be unplugged or swapped without
   soldering, and fitted last. The XIAO sits on header pins, so its BAT+ pad on the underside does not reach the
   board: a wire takes it to a PCB pad (J1). It carries the battery's current (charging and the system); the
   return goes through the XIAO's GND header pin. The battery measurement taps VBAT on the PCB.
@@ -158,11 +155,12 @@ fitted (DNP), and get soldered on only if the board shows supply trouble. Reason
   (about 2 uA) with 100 nF at the pin to D2. When it is measured: [behaviour.md](behaviour.md#low-battery);
   how: [firmware.md](firmware.md#battery-and-usb-power). Any two equal resistors keep the ratio; a meter
   with a 1 MΩ input reads the divider's halves low, the ADC does not. On the breadboard (681k/681k, 100 nF) the ADC
-  read 3872 mV against 3880 mV on the meter, without a correction factor; check again on the PCB.
+  read 3872 mV against 3880 mV on the meter, without a correction factor; on the PCB it agrees with the meter too.
 - USB sense: the 5V pin through 100k/150k (about 3 V) to the XIAO's MTDO pad (GPIO7), by a thin wire from the pad
   to a PCB pad (J2), like the battery's (J1). The firmware reads it without pulls, and LOW_BATTERY deep-sleeps
   until it goes high ([firmware.md](firmware.md#battery-and-usb-power)). On the breadboard (82k/140k) it read 0.2 V
-  on battery, awake and asleep, and high on USB, and a USB plug-in woke LOW_BATTERY. The 5V pin is not quite 0 V on
+  on battery, awake and asleep, and high on USB, and a USB plug-in woke LOW_BATTERY; on the PCB it reads low on
+  battery and high on USB too. The 5V pin is not quite 0 V on
   battery: about 0.33 V from a leak, so the divider draws about 1.2 uA (why not larger values: [history.md](history.md#rejected-options)). The
   protection circuit is the last cutoff.
 - PIR supply: the PIR gets +3V3 through R6 (0 Ω), with C4 (100 nF) and C5 (10 uF) to GND at the sensor (net
@@ -174,7 +172,7 @@ fitted (DNP), and get soldered on only if the board shows supply trouble. Reason
   revision mark, ours is rev 2.2). RST high turns on a P-MOSFET (Q31) from the VCC pin to the RT9193 LDO and the
   level shifter, and drives the LDO's EN through 1k. RST low, as in deep sleep, turns both off: the LDO (about
   90 uA when on) and the panel get no power, and only the MOSFET's leakage remains. Not yet measured
-  ([roadmap.md](roadmap.md#future-work)). The panel loses its RAM; this does not matter, because each wake rewrites
+  ([roadmap.md](roadmap.md#remaining-checks)). The panel loses its RAM; this does not matter, because each wake rewrites
   both RAMs, with the frame the panel went to sleep with or with a clear
   ([behaviour.md](behaviour.md#panel-on-each-wake)).
 - On USB the sleep current means nothing (the XIAO's regulator and charger); measure it on the battery.

@@ -27,8 +27,8 @@ target of one charge a year or less, so both the hardware and the software are d
 
 ## Status
 
-Works end to end on a breadboard, with real deep sleep and real battery and USB sensing. The PCB is designed but
-not built yet. Details: [docs/roadmap.md](docs/roadmap.md).
+Built on its PCB, in its enclosure and running on its battery, the device is being evaluated at its final location
+at the entrance. Details: [docs/roadmap.md](docs/roadmap.md).
 
 ## Repository layout
 

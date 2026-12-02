@@ -28,8 +28,8 @@ panel: refresh #<partials since clear> (<label>) <ms> ms, busy before <0|1>, bla
 
 ## BUSY hang
 
-Symptom, cause (a bad display GND contact on the breadboard) and the hardware fix still to do:
-docs/hardware.md#busy-hang. So:
+Symptom, cause (a bad display GND contact on the breadboard) and the hardware fix (the PCB's soldered GND, not yet
+confirmed to end the hangs): docs/hardware.md#busy-hang. So:
 
 1. Ask whether the board or wires were touched during the refresh before suspecting the code.
 2. Don't touch the board during refreshes in a test.
