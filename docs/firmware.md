@@ -16,7 +16,7 @@ knows only the ones below it, so a different panel or a different screen design 
 | Keeping the panel showing the state: snapshot, draw, send, and when to redraw | `display/` | how a screen looks |
 | The transport to HA: decodes HA's writes into views, dataset entries and commits, sends the reports it is asked to | `zigbee/` | what the data means: the application state, the rules, the screens |
 | Behaviour: states, timeouts, sleep | `state_machine.c` | how the screens look, the panel |
-| Between the app and the transport: HA's writes in, checked, applied and acknowledged; the wake's reports out, and when each goes | `ha_input.c`, `wake_reports.c` | how the screens look, the panel |
+| Between the app and the transport: HA's writes in, checked and applied (`ha_input.c`); everything that goes out to HA (`reports/`): the attributes' first values, the wake's reports and when each goes, the answers to HA's writes | `ha_input.c`, `reports/` | how the screens look, the panel |
 | The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `storage/` | the application |
 | Diagnostics: the console and the sample screens. They may use anything; nothing uses them | `diag/`, `SCREEN_DUMP` | |
 
@@ -24,13 +24,14 @@ The includes point down:
 
 ```mermaid
 flowchart TB
-    sm[state_machine.c] --> reports[wake_reports.c]
+    sm[state_machine.c] --> reports[reports/]
     sm --> display[display/]
     display --> screen[screen/]
     display --> panel[panel/]
     screen -- "the panel's size" --> panel
     sm --> zigbee[zigbee/]
     sm --> input[ha_input.c]
+    input --> reports
     input --> zigbee
     reports --> zigbee
     sm --> app[app/]
@@ -53,8 +54,9 @@ flowchart TB
 
 Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
 `diag/`, which may use anything and which nothing uses. The dashed arrow is the only call upwards: `zigbee/` calls
-`ha_input.c` through the callbacks the state machine hands it. Only `ha_input.c` and `wake_reports.c` join the app
-and the transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. So another
+`ha_input.c` through the callbacks the state machine hands it. Only `ha_input.c` and `reports/` join the app and
+the transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. All data that goes out to HA
+leaves through `reports/`; `ha_input.c` uses `zigbee/` only for the types of the decoded writes. So another
 1-bit panel changes `panel/` (the size follows), the layout constants in `screen/status_screen.c` and the bitmaps;
 another screen design changes `screen/status_screen.c`.
 
@@ -63,7 +65,8 @@ another screen design changes `screen/status_screen.c`.
 | `main.c` | start-up order: sets up the parts, then runs the state machine |
 | `state_machine.c` | the states and timeouts ([behaviour.md](behaviour.md)) |
 | `ha_input.c` | HA's views and datasets: checked against the state, applied, acknowledged ([zigbee.md](zigbee.md#input-ha-to-device)) |
-| `wake_reports.c` | the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
+| `reports/wake_reports.c` | the attributes' first values, the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
+| `reports/answer_reports.c` | the answers to HA's writes: `shown_view_id` and `dataset_hash` ([zigbee.md](zigbee.md#input-ha-to-device)) |
 | `data_model.c` | dataset, view and line types and limits, the line format parser, what a view means |
 | `board/board.c` | pin map (`board.h`), RF switch |
 | `board/inputs.c` | PIR and pair button: polling, debounce, occupancy hold |
@@ -115,7 +118,7 @@ after changing `menuconfig`. `sdkconfig.ci` holds CI-only overrides (currently e
 - `input_task` polls and debounces D0 and D1 (level based); `console_task` reads the console commands.
 - The Zigbee task runs the stack and decodes HA's writes; a view is handed on by `deliver_view()` after the whole
   frame has been processed. In the same task `ha_input.c` checks each against the mutex-guarded application
-  state (`app/app_state.c`), applies it and sends the acknowledgement.
+  state (`app/app_state.c`), applies it and sends the acknowledgement (`reports/answer_reports.c`).
 - The state loops wait with `display_wait_ms()`. It takes a snapshot of the state and redraws when the screen would
   change (`render_is_outdated()`): when what should be on it changes, the staleness flag included. So a burst of
   writes is drawn as it arrives; writes during a refresh (about 0.5 s) coalesce into the next one.

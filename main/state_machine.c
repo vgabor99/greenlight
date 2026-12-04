@@ -12,10 +12,10 @@
 #include "board/wake_reason.h"
 #include "display/display.h"
 #include "ha_input.h"
+#include "reports/wake_reports.h"
 #include "state_machine.h"
 #include "storage/persistent_store.h"
 #include "util/elapsed_time.h"
-#include "wake_reports.h"
 #include "zigbee/zigbee.h"
 
 static const char *TAG = "greenlight";
@@ -88,13 +88,7 @@ static void start_stack(void)
         .on_dataset_entry  = ha_input_on_dataset_entry,
         .on_dataset_commit = ha_input_on_dataset_commit,
     };
-    zigbee_initial_values_t initial = {
-        .wake_count              = wake_number,
-        .shown_view_id           = app_state_shown_view_id(),
-        .dataset_hash            = app_state_dataset_hash(),
-        .battery_mv              = battery_voltage_mv(),
-        .battery_charge_permille = battery_policy_charge_permille(battery_voltage_mv()),
-    };
+    zigbee_initial_values_t initial = wake_reports_initial_values(wake_number);
     zigbee_start(&callbacks, &initial);
 }
 

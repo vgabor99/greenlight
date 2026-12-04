@@ -6,8 +6,8 @@
 #include "app/battery_policy.h"
 #include "board/battery.h"
 #include "board/inputs.h"
+#include "reports/wake_reports.h"
 #include "util/elapsed_time.h"
-#include "wake_reports.h"
 #include "zigbee/zigbee.h"
 
 /* ---- Timing (docs/behaviour.md#timeouts) ---- */
@@ -21,6 +21,18 @@ static TickType_t last_heartbeat_tick;
 static bool       pending;                      /* after a rejoin: report_wake_state() still to do */
 static bool       reported_occupancy;
 static uint32_t   reported_simulation_changes;  /* battery_simulation_changes() when the battery was last reported */
+
+zigbee_initial_values_t wake_reports_initial_values(uint32_t wake_number)
+{
+    uint16_t mv = battery_voltage_mv();
+    return (zigbee_initial_values_t){
+        .wake_count              = wake_number,
+        .shown_view_id           = app_state_shown_view_id(),
+        .dataset_hash            = app_state_dataset_hash(),
+        .battery_mv              = mv,
+        .battery_charge_permille = battery_policy_charge_permille(mv),
+    };
+}
 
 /* The battery as reported: voltage, charge and whether it is low. */
 static void report_battery(void)

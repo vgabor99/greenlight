@@ -2,8 +2,9 @@
 
 The device's Zigbee interface: identity, clusters, the state it reports and the writes it accepts. The firmware
 side is `main/zigbee/` (`zigbee_device.c` declares the clusters, `zigbee_reports.c` sends the reports,
-`zigbee_display_input.c` decodes the writes, which `main/ha_input.c` applies and acknowledges); the Z2M side
-is `z2m/greenlight.mjs`. What the values mean is in [data-model.md](data-model.md).
+`zigbee_display_input.c` decodes the writes, which `main/ha_input.c` applies). What the device sends is decided
+in `main/reports/`: `wake_reports.c` for the wake's reports, `answer_reports.c` for the answers to HA's writes.
+The Z2M side is `z2m/greenlight.mjs`. What the values mean is in [data-model.md](data-model.md).
 
 The device is a **sleepy end device**: rx-on-when-idle off, it polls its parent every `PARENT_POLL_MS` (50 ms)
 while awake and not at all while asleep.
@@ -61,7 +62,7 @@ bits** (0 to 16777215). HA chooses them; the device stores and echoes them and n
 
 ### When the device reports
 
-There is nothing periodic while asleep. The schedule below is `main/wake_reports.c`.
+There is nothing periodic while asleep. The schedule below is `main/reports/wake_reports.c`.
 
 - **On each wake**, right after the (re)join, **only the wake counter**: it is the one uplink frame the push
   depends on (every frame after a wake risks a 13 s stall). HA decides from the values Z2M has cached:

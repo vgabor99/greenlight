@@ -2,10 +2,14 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "zigbee/zigbee.h"
 
 /* The wake's reports to HA, and when each goes out (docs/zigbee.md#when-the-device-reports). The state machine
- * calls these at three points of a wake; the values come from the application state, the inputs and the battery.
- * All in the main task. */
+ * calls these at the stack's start and at three points of a wake; the values come from the application state, the
+ * inputs and the battery. All in the main task. */
+
+/* The attributes' first values, set when the stack starts: Z2M reads them before any report (its interview, a get). */
+zigbee_initial_values_t wake_reports_initial_values(uint32_t wake_number);
 
 /* The device is on the network: after a pairing, everything at once, the wake counter last (Z2M has no cached
  * state yet). After a rejoin, only the wake counter, HA's push trigger; the rest follows from wake_reports_poll(). */
