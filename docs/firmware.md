@@ -20,7 +20,7 @@ knows only the ones below it, so a different panel or a different screen design 
 | Diagnostics | `console.c`, `SCREEN_DUMP` | |
 
 Dependencies point down: `state_machine.c` -> `display/` -> `screen/` -> `panel/` -> `board/`. The state machine,
-`display/` and `screen/` read `app/`. `app/` in turn uses `data_model.c`, `persistent_store.c` and the battery, and
+`display/` and `screen/` read `app/`. `app/` in turn uses `data_model.c` and `persistent_store.c`, and
 `zigbee/` to acknowledge what HA sent. `zigbee/` calls back into `app/ha_input.c` only through the callbacks the
 state machine hands it. So another 1-bit panel changes `panel/` (the size follows), the layout constants in
 `screen/status_screen.c` and the bitmaps; another screen design changes `screen/status_screen.c`.
