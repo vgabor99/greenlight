@@ -49,13 +49,13 @@ static bool set_up(void)
     return true;
 }
 
+void battery_sense_init(void)
+{
+    ready = set_up();  /* a failed setup is not retried: every read then returns 0 */
+}
+
 uint16_t battery_sense_read_mv(bool log)
 {
-    static bool tried;  /* the first call comes before the console task: no race, and a failed setup is not retried */
-    if (!tried) {
-        tried = true;
-        ready = set_up();
-    }
     if (!ready) {
         return 0;
     }

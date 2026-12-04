@@ -3,7 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The PIR (D0) and the pair button (D1): level based, polled and debounced by a task. */
+/* The PIR (D0) and the pair button (D1): level based, polled and debounced by a task. Tasks: only the polling task
+ * writes the states (volatile); any task may read them. */
 
 /* Configure the pins and start the polling task. */
 void inputs_init(void);

@@ -8,7 +8,12 @@
 /* The application state (docs/firmware.md#tasks-and-data-flow): the device state, the stored dataset, the view on
  * the panel and how current it is, and whether a dataset sync is under way. The state machine and the Zigbee task
  * change it; the display draws snapshots of it. A mutex guards it. The dataset and the shown view are kept in NVS
- * through the sleep. */
+ * through the sleep.
+ *
+ * Tasks: the device state and the failure are written by the state machine (main task); the dataset, the shown
+ * view, out-of-sync and syncing, once app_state_load() has run before the stack starts, only by app/ha_input.c in the
+ * Zigbee task. That task may therefore read those
+ * fields, and write them to NVS, without the lock. Every other reader takes a snapshot or a getter. */
 
 /* The view on the panel with the text of each of its active lines, taken from the dataset it was for, so a new
  * dataset never changes it (docs/data-model.md#view). Stored in NVS up to its last line (app_state.c): keep the layout. */

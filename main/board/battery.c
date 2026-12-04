@@ -29,6 +29,7 @@ static void log_status(void)
 void battery_init(void)
 {
     usb_sense_init();
+    battery_sense_init();
     measured_mv = battery_sense_read_mv(true);
     uint16_t mv;
     if (persistent_store_get_u16(STORE_KEY_SIMULATED_MV, &mv)) {

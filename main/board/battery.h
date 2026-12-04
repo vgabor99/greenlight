@@ -4,7 +4,8 @@
 #include <stdint.h>
 
 /* Battery (docs/behaviour.md#low-battery): the measured voltage and the sensed USB power, each with a console
- * override. */
+ * override. Tasks: the state machine measures and sets the latch, the console task sets the overrides; the values
+ * are single words (volatile), read by any task. */
 #define BATTERY_LOW_ENTER_MV 3500  /* below this the wake ends in LOW_BATTERY */
 #define BATTERY_LOW_EXIT_MV  3700  /* LOW_BATTERY is left only at or above this, or on USB power */
 
