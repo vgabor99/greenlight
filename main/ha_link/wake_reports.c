@@ -6,7 +6,7 @@
 #include "app/battery_policy.h"
 #include "board/battery.h"
 #include "board/inputs.h"
-#include "reports/wake_reports.h"
+#include "ha_link/wake_reports.h"
 #include "util/elapsed_time.h"
 #include "zigbee/zigbee.h"
 

@@ -44,7 +44,7 @@ Read docs/README.md first, then each design file. Look for:
 
 1. **Contradictions between design files**: numbers and rules stated in more than one place (timeouts, intervals,
    byte limits, the 40-byte frame rule, attribute types, state names and transitions, staleness rules, battery
-   thresholds). Compare docs/behaviour.md with `main/state_machine.c`, `main/reports/wake_reports.c` and
+   thresholds). Compare docs/behaviour.md with `main/state_machine.c`, `main/ha_link/wake_reports.c` and
    `main/app/battery_policy.c`, docs/zigbee.md with `main/zigbee/` and
    `z2m/greenlight.mjs`, docs/home-assistant.md and docs/data-model.md with `ha/`, docs/display.md and
    docs/uispec/ui-spec.md with `main/screen/`.

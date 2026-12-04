@@ -1,5 +1,5 @@
-idf_component_register(SRCS "main.c" "state_machine.c" "ha_input.c" "data_model.c"
-                            "reports/wake_reports.c" "reports/answer_reports.c"
+idf_component_register(SRCS "main.c" "state_machine.c" "data_model.c"
+                            "ha_link/ha_input.c" "ha_link/ha_input_ack.c" "ha_link/wake_reports.c"
                             "board/board.c" "board/inputs.c" "board/battery.c" "board/battery_sense.c" "board/usb_sense.c" "board/sleep.c" "board/wake_reason.c"
                             "storage/persistent_store.c"
                             "app/app_state.c" "app/battery_policy.c" "app/device_state.c" "app/keep_awake.c" "app/screen_content.c" "app/view_freshness.c"

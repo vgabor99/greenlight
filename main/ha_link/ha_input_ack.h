@@ -6,8 +6,8 @@
  * HA sent. I.e. acknowledgment of received data. In the Zigbee task. */
 
 /* A view stored (new, or only its time): acknowledges it. */
-void answer_reports_shown_view(uint32_t view_id);
+void ha_input_ack_shown_view(uint32_t view_id);
 
 /* A dataset stored, or already stored: acknowledges it. After an out-of-sync view: tells HA which dataset the device
  * has. */
-void answer_reports_dataset(uint32_t dataset_hash);
+void ha_input_ack_dataset(uint32_t dataset_hash);

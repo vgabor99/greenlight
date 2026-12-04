@@ -16,7 +16,7 @@ knows only the ones below it, so a different panel or a different screen design 
 | Keeping the panel showing the state: snapshot, draw, send, and when to redraw | `display/` | how a screen looks |
 | The transport to HA: decodes HA's writes into views, dataset entries and commits, sends the reports it is asked to | `zigbee/` | what the data means: the application state, the rules, the screens |
 | Behaviour: states, timeouts, sleep | `state_machine.c` | how the screens look, the panel |
-| Between the app and the transport: HA's writes in, checked and applied (`ha_input.c`); everything that goes out to HA (`reports/`): the attributes' first values, the wake's reports and when each goes, the answers to HA's writes | `ha_input.c`, `reports/` | how the screens look, the panel |
+| Between the app and the transport, both ways: HA's writes in, checked, applied and acknowledged; everything else that goes out to HA: the attributes' first values, the wake's reports and when each goes | `ha_link/` | how the screens look, the panel |
 | The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `storage/` | the application |
 | Diagnostics: the console and the sample screens. They may use anything; nothing uses them | `diag/`, `SCREEN_DUMP` | |
 
@@ -28,8 +28,7 @@ flowchart TB
     sm --> board[board/]
     sm --> display[display/]
     sm --> app[app/]
-    sm --> reports[reports/]
-    sm --> input[ha_input.c]
+    sm --> link[ha_link/]
     sm --> zigbee[zigbee/]
     display --> panel[panel/]
     display --> screen[screen/]
@@ -38,19 +37,17 @@ flowchart TB
     screen --> model[data_model.c]
     screen --> app
     panel --> board
-    input --> app
-    input --> zigbee
-    %% Drawn from ha_input.c, with no arrowhead: an edge from zigbee/ would make a loop, and Mermaid would break it
+    link --> app
+    link --> board
+    link --> zigbee
+    link --> model
+    %% Drawn from ha_link/, with no arrowhead: an edge from zigbee/ would make a loop, and Mermaid would break it
     %% by turning an include upwards.
-    input -. "zigbee/ calls it back at run time" .- zigbee
-    input --> reports
-    reports --> app
-    reports --> board
-    reports --> zigbee
+    link -. "zigbee/ calls it back at run time" .- zigbee
     zigbee --> model
     app --> store
-    app --> model
     app --> board
+    app --> model
     board --> store
     %% The line order sets the left-to-right order (Mermaid's layout follows it): keep it when adding an edge, or
     %% check the drawing for crossings.
@@ -58,19 +55,18 @@ flowchart TB
 
 Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
 `diag/`, which may use anything and which nothing uses. The dotted line is the only call upwards: `zigbee/` calls
-`ha_input.c` through the callbacks the state machine hands it. Only `ha_input.c` and `reports/` join the app and
-the transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. All data that goes out to HA
-leaves through `reports/`; `ha_input.c` uses `zigbee/` only for the types of the decoded writes. So another
-1-bit panel changes `panel/` (the size follows), the layout constants in `screen/status_screen.c` and the bitmaps;
-another screen design changes `screen/status_screen.c`.
+`ha_link/ha_input.c` through the callbacks the state machine hands it. Only `ha_link/` joins the app and the
+transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. All data to and from HA passes
+through `ha_link/`. So another 1-bit panel changes `panel/` (the size follows), the layout constants in
+`screen/status_screen.c` and the bitmaps; another screen design changes `screen/status_screen.c`.
 
 | Path | Purpose |
 |---|---|
 | `main.c` | start-up order: sets up the parts, then runs the state machine |
 | `state_machine.c` | the states and timeouts ([behaviour.md](behaviour.md)) |
-| `ha_input.c` | HA's views and datasets: checked against the state, applied, acknowledged ([zigbee.md](zigbee.md#input-ha-to-device)) |
-| `reports/wake_reports.c` | the attributes' first values, the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
-| `reports/answer_reports.c` | the answers to HA's writes: `shown_view_id` and `dataset_hash` ([zigbee.md](zigbee.md#input-ha-to-device)) |
+| `ha_link/ha_input.c` | HA's views and datasets: checked against the state and applied ([zigbee.md](zigbee.md#input-ha-to-device)) |
+| `ha_link/ha_input_ack.c` | the acknowledgements of what `ha_input.c` stored: `shown_view_id`, `dataset_hash` ([zigbee.md](zigbee.md#input-ha-to-device)) |
+| `ha_link/wake_reports.c` | the attributes' first values, the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
 | `data_model.c` | dataset, view and line types and limits, the line format parser, what a view means |
 | `board/board.c` | pin map (`board.h`), RF switch |
 | `board/inputs.c` | PIR and pair button: polling, debounce, occupancy hold |
@@ -121,8 +117,8 @@ after changing `menuconfig`. `sdkconfig.ci` holds CI-only overrides (currently e
 - `app_main()` sets up the parts in order, then runs the state machine (`state_machine_run()`) in the main task.
 - `input_task` polls and debounces D0 and D1 (level based); `console_task` reads the console commands.
 - The Zigbee task runs the stack and decodes HA's writes; a view is handed on by `deliver_view()` after the whole
-  frame has been processed. In the same task `ha_input.c` checks each against the mutex-guarded application
-  state (`app/app_state.c`), applies it and sends the acknowledgement (`reports/answer_reports.c`).
+  frame has been processed. In the same task `ha_link/ha_input.c` checks each against the mutex-guarded application
+  state (`app/app_state.c`), applies it and sends the acknowledgement (`ha_link/ha_input_ack.c`).
 - The state loops wait with `display_wait_ms()`. It takes a snapshot of the state and redraws when the screen would
   change (`render_is_outdated()`): when what should be on it changes, the staleness flag included. So a burst of
   writes is drawn as it arrives; writes during a refresh (about 0.5 s) coalesce into the next one.
