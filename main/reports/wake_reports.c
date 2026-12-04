@@ -18,7 +18,8 @@
 
 static TickType_t joined_tick;                  /* when the device was on the network */
 static TickType_t last_heartbeat_tick;
-static bool       pending;                      /* after a rejoin: report_wake_state() still to do */
+static bool       holding_after_rejoin;         /* the first WAKE_REPORTS_DELAY_MS after a rejoin: this file sends
+                                                 * only the wake counter, then report_wake_state() */
 static bool       reported_occupancy;
 static uint32_t   reported_simulation_changes;  /* battery_simulation_changes() when the battery was last reported */
 
@@ -57,7 +58,7 @@ void wake_reports_joined(uint32_t wake_number, bool rejoined)
 {
     joined_tick = last_heartbeat_tick = xTaskGetTickCount();
     reported_occupancy = inputs_occupied();
-    pending = rejoined;
+    holding_after_rejoin = rejoined;
     if (!rejoined) {
         report_wake_state();
     }
@@ -74,11 +75,11 @@ static void report_heartbeat(void)
 
 void wake_reports_poll(void)
 {
-    if (pending) {
+    if (holding_after_rejoin) {
         if (elapsed_ms(joined_tick) < WAKE_REPORTS_DELAY_MS) {
             return;
         }
-        pending = false;
+        holding_after_rejoin = false;
         report_wake_state();
     }
     if (inputs_occupied() != reported_occupancy) {
