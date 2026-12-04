@@ -13,7 +13,8 @@
  * Tasks: the device state and the failure are written by the state machine (main task); the dataset, the shown
  * view, out-of-sync and syncing, once app_state_load() has run before the stack starts, only by app/ha_input.c in the
  * Zigbee task. That task may therefore read those
- * fields, and write them to NVS, without the lock. Every other reader takes a snapshot or a getter. */
+ * fields, and write them to NVS, without the lock. Every other reader takes a snapshot or a getter. The report
+ * requests are counted in the Zigbee task too, and read by wake_reports.c in the main task (single words, volatile). */
 
 /* The view on the panel with the text of each of its active lines, taken from the dataset it was for, so a new
  * dataset never changes it (docs/data-model.md#view). Stored in NVS up to its last line (app_state.c): keep the layout. */
@@ -47,6 +48,13 @@ failure_t      app_state_failure(void);
 uint32_t app_state_dataset_hash(void);   /* 0 = no dataset */
 uint32_t app_state_shown_view_id(void);  /* 0 = nothing shown */
 bool     app_state_view_received(void);  /* a view was applied in this wake */
+
+/* HA's input asks to be told back (docs/data-model.md#state-exposed-by-the-device): app/ha_input.c counts a request
+ * once what it took is stored; wake_reports.c reports the stored value when a count moves. */
+void     app_state_request_shown_view_report(void);    /* a view stored (new or time only) */
+void     app_state_request_dataset_hash_report(void);  /* a commit stored or already stored; an out-of-sync view */
+uint32_t app_state_shown_view_reports_requested(void);
+uint32_t app_state_dataset_hash_reports_requested(void);
 
 void app_state_snapshot(app_state_t *state);
 

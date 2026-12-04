@@ -21,6 +21,24 @@ static TickType_t last_heartbeat_tick;
 static bool       pending;                      /* after a rejoin: report_wake_state() still to do */
 static bool       reported_occupancy;
 static uint32_t   reported_simulation_changes;  /* battery_simulation_changes() when the battery was last reported */
+static uint32_t   answered_dataset_requests;    /* app_state_dataset_hash_reports_requested() when last answered */
+static uint32_t   answered_view_requests;       /* app_state_shown_view_reports_requested() when last answered */
+
+/* The answers to HA's writes (docs/data-model.md#state-exposed-by-the-device), once app/ha_input.c has stored what
+ * it took: the stored value, so after a newer write the newer one. The dataset first, the order HA writes in. */
+static void report_answers(void)
+{
+    uint32_t dataset_requests = app_state_dataset_hash_reports_requested();
+    if (dataset_requests != answered_dataset_requests) {
+        answered_dataset_requests = dataset_requests;
+        zigbee_report_dataset_hash(app_state_dataset_hash());
+    }
+    uint32_t view_requests = app_state_shown_view_reports_requested();
+    if (view_requests != answered_view_requests) {
+        answered_view_requests = view_requests;
+        zigbee_report_shown_view_id(app_state_shown_view_id());
+    }
+}
 
 /* The battery as reported: voltage, charge and whether it is low. */
 static void report_battery(void)
@@ -62,6 +80,7 @@ static void report_heartbeat(void)
 
 void wake_reports_poll(void)
 {
+    report_answers();  /* also within WAKE_REPORTS_DELAY_MS: HA's view usually comes then */
     if (pending) {
         if (elapsed_ms(joined_tick) < WAKE_REPORTS_DELAY_MS) {
             return;
@@ -88,6 +107,7 @@ bool wake_reports_goodbye(bool low_battery)
     if (!zigbee_is_joined()) {  /* failed rejoin, unpaired, stack down: nothing to send */
         return false;
     }
+    report_answers();  /* to writes stored since the last ACTIVE loop turn */
     /* HA learns why the device went quiet. */
     bool confirmed = false;
     if (low_battery) {
