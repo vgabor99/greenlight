@@ -1,11 +1,12 @@
-idf_component_register(SRCS "main.c" "state_machine.c" "console.c" "persistent_store.c" "data_model.c"
+idf_component_register(SRCS "main.c" "state_machine.c" "persistent_store.c" "data_model.c"
                             "board/board.c" "board/inputs.c" "board/battery.c" "board/battery_sense.c" "board/usb_sense.c" "board/sleep.c" "board/wake_reason.c"
                             "app/app_state.c" "app/device_state.c" "app/ha_input.c" "app/keep_awake.c" "app/screen_content.c" "app/view_freshness.c"
                             "display/display.c"
                             "panel/epaper.c" "panel/panel.c" "panel/frame_dump.c"
                             "screen/render.c" "screen/status_screen.c"
-                            "screen/bitmap_text.c" "screen/bitmaps.c" "screen/framebuffer.c" "screen/sample_screens.c"
+                            "screen/bitmap_text.c" "screen/bitmaps.c" "screen/framebuffer.c"
                             "util/utf8.c"
+                            "diag/console.c" "diag/sample_screens.c"
                             "zigbee/zigbee.c" "zigbee/zigbee_device.c" "zigbee/zigbee_display_input.c" "zigbee/zigbee_reports.c"
                        PRIV_REQUIRES esp_adc esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag nvs_flash esp_timer esp_app_format
                        INCLUDE_DIRS ".")

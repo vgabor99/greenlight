@@ -5,7 +5,7 @@
 #include "freertos/task.h"
 #include "panel/frame_dump.h"
 #include "screen/render.h"
-#include "screen/sample_screens.h"
+#include "diag/sample_screens.h"
 
 #define SAMPLE_MAX_LINES 9
 

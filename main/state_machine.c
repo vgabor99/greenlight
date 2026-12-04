@@ -12,7 +12,6 @@
 #include "app/keep_awake.h"
 #include "display/display.h"
 #include "persistent_store.h"
-#include "screen/sample_screens.h"
 #include "state_machine.h"
 #include "util/elapsed_time.h"
 #include "zigbee/zigbee.h"
@@ -155,9 +154,6 @@ static device_state_t run_boot(void)
              (unsigned long)app_state_dataset_hash(), (unsigned long)app_state_shown_view_id(),
              (unsigned long)wake_number);
 
-#ifdef SCREEN_DUMP
-    sample_screens_dump();  /* before the stack starts, so its log does not cut into the dump */
-#endif
     start_stack();
     bool panel_ok = start_panel();  /* in parallel with the stack start-up */
 

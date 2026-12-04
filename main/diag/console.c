@@ -7,7 +7,7 @@
 #include "esp_log.h"
 #include "board/battery.h"
 #include "board/battery_sense.h"
-#include "console.h"
+#include "diag/console.h"
 
 static const char *TAG = "greenlight";
 
