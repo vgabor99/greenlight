@@ -5,7 +5,8 @@
 #include "zigbee/zigbee.h"
 
 /* HA's input (docs/zigbee.md#input-ha-to-device): the views and datasets the transport decodes, checked against the
- * application state by the data model's rules, applied to it and acknowledged. HA working with the device keeps it
+ * application state by the data model's rules, applied to it and acknowledged. With wake_reports.c, one of the two
+ * files that join the app and the transport (docs/firmware.md#source-layout). HA working with the device keeps it
  * awake. These are the device's zigbee_callbacks_t; they run in the Zigbee task. */
 
 void ha_input_on_view(const view_t *view, uint8_t received_mask);

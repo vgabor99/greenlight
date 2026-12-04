@@ -10,12 +10,13 @@ knows only the ones below it, so a different panel or a different screen design 
 | Concern | Where | Knows nothing of |
 |---|---|---|
 | The data HA and the device share ([data-model.md](data-model.md)): dataset, view, line format, and the rule for what a view means | `data_model.c` | Zigbee, the screens, the panel |
-| The application state, and from it alone what should be on the screen: which screen, the shown lines, stale or not; no sizes, texts or icons (`app/screen_content.c`: the decision, not the drawing, so it is here and not in `screen/`). Applies and acknowledges what HA sends | `app/` | the screens, the panel |
+| The application state, and from it alone what should be on the screen: which screen, the shown lines, stale or not; no sizes, texts or icons (`app/screen_content.c`: the decision, not the drawing, so it is here and not in `screen/`) | `app/` | Zigbee, the screens, the panel |
 | The UI: lays the screen out and draws it into a framebuffer of the panel's size | `screen/` | the state machine, Zigbee, the panel driver |
 | The output device: the panel driver and its refresh policy | `panel/` | what a frame shows |
 | Keeping the panel showing the state: snapshot, draw, send, and when to redraw | `display/` | how a screen looks |
 | The transport to HA: decodes HA's writes into views, dataset entries and commits, sends the reports it is asked to | `zigbee/` | what the data means: the application state, the rules, the screens |
-| Behaviour: states, timeouts, reports, sleep | `state_machine.c`, `wake_reports.c` | how the screens look, the panel |
+| Behaviour: states, timeouts, sleep | `state_machine.c` | how the screens look, the panel |
+| Between the app and the transport: HA's writes in, checked, applied and acknowledged; the wake's reports out, and when each goes | `ha_input.c`, `wake_reports.c` | how the screens look, the panel |
 | The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `persistent_store.c` | the application |
 | Diagnostics: the console and the sample screens. They may use anything; nothing uses them | `diag/`, `SCREEN_DUMP` | |
 
@@ -29,9 +30,12 @@ flowchart TB
     display --> panel[panel/]
     screen -- "the panel's size" --> panel
     sm --> zigbee[zigbee/]
+    sm --> input[ha_input.c]
+    input --> zigbee
     reports --> zigbee
     sm --> app[app/]
     reports --> app
+    input --> app
     display --> app
     screen --> app
     app --> model[data_model.c]
@@ -40,16 +44,17 @@ flowchart TB
     sm --> board[board/]
     reports --> board
     app --> board
-    app -- "to acknowledge" --> zigbee
     panel --> board
     app --> store[persistent_store.c]
+    sm --> store
     board --> store
-    zigbee -. "callbacks at run time" .-> app
+    zigbee -. "callbacks at run time" .-> input
 ```
 
 Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
 `diag/`, which may use anything and which nothing uses. The dashed arrow is the only call upwards: `zigbee/` calls
-`app/ha_input.c` through the callbacks the state machine hands it. So another
+`ha_input.c` through the callbacks the state machine hands it. Only `ha_input.c` and `wake_reports.c` join the app
+and the transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. So another
 1-bit panel changes `panel/` (the size follows), the layout constants in `screen/status_screen.c` and the bitmaps;
 another screen design changes `screen/status_screen.c`.
 
@@ -57,6 +62,7 @@ another screen design changes `screen/status_screen.c`.
 |---|---|
 | `main.c` | start-up order: sets up the parts, then runs the state machine |
 | `state_machine.c` | the states and timeouts ([behaviour.md](behaviour.md)) |
+| `ha_input.c` | HA's views and datasets: checked against the state, applied, acknowledged ([zigbee.md](zigbee.md#input-ha-to-device)) |
 | `wake_reports.c` | the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
 | `persistent_store.c` | NVS keys and access ([Persistent state](#persistent-state)) |
 | `data_model.c` | dataset, view and line types and limits, the line format parser, what a view means |
@@ -69,7 +75,6 @@ another screen design changes `screen/status_screen.c`.
 | `board/wake_reason.c` | the wake cause, logged at boot |
 | `app/app_state.c` | the mutex-guarded application state (device state, wake failure, dataset, shown view, dataset sync), its snapshot |
 | `app/battery_policy.c` | the battery rules: low thresholds, the low-battery latch, the checks at boot and mid-wake, the charge curve ([behaviour.md](behaviour.md#low-battery)) |
-| `app/ha_input.c` | HA's views and datasets: checked against the state, applied, acknowledged ([zigbee.md](zigbee.md#input-ha-to-device)) |
 | `app/keep_awake.c` | how long the wake must go on besides the inputs: a deadline that HA's writes and the states extend ([behaviour.md](behaviour.md#timeouts)) |
 | `app/screen_content.c` | what should be on the screen for a state (`screen_content_of()`) |
 | `app/device_state.c` | the device states and wake failures |
@@ -109,7 +114,7 @@ after changing `menuconfig`. `sdkconfig.ci` holds CI-only overrides (currently e
 - `app_main()` sets up the parts in order, then runs the state machine (`state_machine_run()`) in the main task.
 - `input_task` polls and debounces D0 and D1 (level based); `console_task` reads the console commands.
 - The Zigbee task runs the stack and decodes HA's writes; a view is handed on by `deliver_view()` after the whole
-  frame has been processed. In the same task `app/ha_input.c` checks each against the mutex-guarded application
+  frame has been processed. In the same task `ha_input.c` checks each against the mutex-guarded application
   state (`app/app_state.c`), applies it and sends the acknowledgement.
 - The state loops wait with `display_wait_ms()`. It takes a snapshot of the state and redraws when the screen would
   change (`render_is_outdated()`): when what should be on it changes, the staleness flag included. So a burst of

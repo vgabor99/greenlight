@@ -11,7 +11,7 @@
  * through the sleep.
  *
  * Tasks: the device state and the failure are written by the state machine (main task); the dataset, the shown
- * view, out-of-sync and syncing, once app_state_load() has run before the stack starts, only by app/ha_input.c in the
+ * view, out-of-sync and syncing, once app_state_load() has run before the stack starts, only by ha_input.c in the
  * Zigbee task. That task may therefore read those
  * fields, and write them to NVS, without the lock. Every other reader takes a snapshot or a getter. */
 
@@ -50,7 +50,7 @@ bool     app_state_view_received(void);  /* a view was applied in this wake */
 
 void app_state_snapshot(app_state_t *state);
 
-/* HA's input, once app/ha_input.c has checked it. A view: NEW shows it, TIME_ONLY renews it; false when the shown
+/* HA's input, once ha_input.c has checked it. A view: NEW shows it, TIME_ONLY renews it; false when the shown
  * view could not be written to NVS. A dataset: false when it could not be written to NVS, and then nothing changes. */
 bool app_state_apply_view(const view_t *view, view_result_t result);
 bool app_state_store_dataset(const dataset_t *dataset);

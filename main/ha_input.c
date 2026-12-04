@@ -1,7 +1,7 @@
 #include "esp_log.h"
 #include "app/app_state.h"
-#include "app/ha_input.h"
 #include "app/keep_awake.h"
+#include "ha_input.h"
 
 static const char *TAG = "greenlight";
 

@@ -85,11 +85,11 @@ generated bitmaps instead of u8g2 fonts.
   writes it showed. It was a text screen for RnD: the device state, the dataset and view hashes, the shown lines
   and the last writes from HA. The serial log has the same facts, and `SCREEN_DUMP` checks the real screens.
 - 2026-12-04: a design review of `main/` moved boundaries without changing what HA sees. `app/` no longer includes
-  `zigbee/`: the callbacks return the acknowledgement and `zigbee/` sends it. The battery rules (thresholds, latch,
-  checks, charge curve) moved from `board/`, the state machine and `zigbee/` into `app/battery_policy.c`, and
-  the report schedule from the state machine into `wake_reports.c`. Two error paths changed: an SPI error used to
-  abort and restart the chip (an automatic panel recovery the rules do not allow), and a failed NVS write of a
-  dataset was acknowledged anyway.
+  `zigbee/`: `ha_input.c`, which applies and acknowledges HA's writes, moved from `app/` to the top level. The
+  battery rules (thresholds, latch, checks, charge curve) moved from `board/`, the state machine and `zigbee/` into
+  `app/battery_policy.c`, and the report schedule from the state machine into `wake_reports.c`. Two error paths
+  changed: an SPI error used to abort and restart the chip (an automatic panel recovery the rules do not allow),
+  and a failed NVS write of a dataset was acknowledged anyway.
 
 ## Rejected options
 
