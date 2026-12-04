@@ -3,18 +3,19 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
+#include "app/app_state.h"
 #include "app/battery_policy.h"
+#include "app/ha_input.h"
+#include "app/keep_awake.h"
 #include "board/battery.h"
 #include "board/inputs.h"
 #include "board/sleep.h"
 #include "board/wake_reason.h"
-#include "app/app_state.h"
-#include "app/ha_input.h"
-#include "app/keep_awake.h"
 #include "display/display.h"
 #include "persistent_store.h"
 #include "state_machine.h"
 #include "util/elapsed_time.h"
+#include "wake_reports.h"
 #include "zigbee/zigbee.h"
 
 static const char *TAG = "greenlight";
@@ -26,18 +27,12 @@ static const char *TAG = "greenlight";
 #define PAIR_BUTTON_HOLD_MS    3000    /* pair button hold that starts pairing, or clears the network */
 #define REJOIN_TIMEOUT_MS      15000   /* give up rejoining after this long */
 #define STACK_START_TIMEOUT_MS 30000   /* BOOT waits this long for the Zigbee stack to restore the network */
-#define HEARTBEAT_MS           30000   /* ACTIVE: repeat awake + shown_view_id this often */
-#define WAKE_REPORTS_DELAY_MS  2000    /* after a rejoin: the reports that follow the wake counter (docs/zigbee.md#when-the-device-reports) */
 #define VIEW_WAIT_MS           45000   /* ACTIVE: stay awake this long for the wake's view, so HA's resend can land (docs/behaviour.md#timeouts) */
-#define GOODBYE_TIMEOUT_MS     5000    /* SHUTDOWN: wait this long for Z2M to confirm occupancy 0 and awake false */
-#define BATTERY_REPORT_TIMEOUT_MS 10000 /* SHUTDOWN: resend the low-battery report this long until Z2M confirms it */
 #define STATE_LOOP_MS          20      /* how often a state loop checks the inputs and redraws (display_wait_ms()) */
 #define PAIRING_POLL_MS        100     /* PAIRING: how often it checks whether the join succeeded */
 
 static TickType_t boot_tick;
 static uint32_t   wake_number;
-static bool       wake_reports_pending;  /* ACTIVE: report_wake_state() still to do */
-static uint32_t   reported_simulation_changes;  /* battery_simulation_changes() when the battery was last reported */
 
 /* ---- Checks shared by the states ---- */
 
@@ -50,13 +45,6 @@ static bool battery_ran_low(void)
     }
     app_state_set_failure(FAILURE_LOW_BATTERY);
     return true;
-}
-
-/* The battery as reported: voltage, charge and whether it is low. */
-static void report_battery(void)
-{
-    uint16_t mv = battery_voltage_mv();
-    zigbee_report_battery(mv, battery_policy_charge_permille(mv), battery_policy_is_low());
 }
 
 /* The long press that starts pairing (UNPAIRED) or clears the network (REJOIN, ACTIVE). A button still held from
@@ -75,17 +63,6 @@ static bool pair_button_held_long(void)
 static bool wake_is_idle(void)
 {
     return inputs_idle_ms() >= IDLE_TIMEOUT_MS && keep_awake_expired();
-}
-
-/* The reports of a wake other than the wake counter (docs/zigbee.md#when-the-device-reports). After a rejoin they follow the wake counter
- * by WAKE_REPORTS_DELAY_MS, so the push that the wake counter triggers is not held up by them. */
-static void report_wake_state(void)
-{
-    zigbee_report_dataset_hash(app_state_dataset_hash());
-    zigbee_report_shown_view_id(app_state_shown_view_id());
-    zigbee_report_awake(true);
-    report_battery();
-    zigbee_report_occupancy(inputs_occupied());
 }
 
 /* ---- BOOT ---- */
@@ -206,8 +183,7 @@ static device_state_t run_pairing(void)
             zigbee_stop_pairing();
             ESP_LOGI(TAG, "joined after %lu ms", (unsigned long)elapsed_ms(start));
             keep_awake_for(INTERVIEW_MS);  /* Z2M's interview reads do not hold the wake */
-            report_wake_state();  /* Z2M has no cached state yet: everything, the wake counter last */
-            zigbee_report_wake_count(wake_number);
+            wake_reports_joined(wake_number, false);
             return STATE_ACTIVE;
         }
         if (battery_ran_low()) {
@@ -228,8 +204,7 @@ static device_state_t run_rejoin(void)
     while (elapsed_ms(start) < REJOIN_TIMEOUT_MS) {
         if (zigbee_is_joined()) {
             ESP_LOGI(TAG, "rejoined, %lu ms after boot", (unsigned long)elapsed_ms(boot_tick));
-            zigbee_report_wake_count(wake_number);  /* the only report before the push (docs/zigbee.md#when-the-device-reports) */
-            wake_reports_pending = true;
+            wake_reports_joined(wake_number, true);  /* the wake counter, the only report before the push */
             return STATE_ACTIVE;
         }
         if (pair_button_held_long()) {  /* network lost: allow re-pairing */
@@ -245,28 +220,6 @@ static device_state_t run_rejoin(void)
 }
 
 /* ---- ACTIVE ---- */
-
-/* The wake's other reports once WAKE_REPORTS_DELAY_MS is over, then the occupancy whenever it changes. */
-static void report_pending_and_occupancy(TickType_t active_since, bool *reported_occupancy)
-{
-    if (wake_reports_pending && elapsed_ms(active_since) >= WAKE_REPORTS_DELAY_MS) {
-        wake_reports_pending = false;
-        report_wake_state();
-        *reported_occupancy = inputs_occupied();
-    }
-    if (!wake_reports_pending && inputs_occupied() != *reported_occupancy) {
-        *reported_occupancy = !*reported_occupancy;
-        zigbee_report_occupancy(*reported_occupancy);
-    }
-}
-
-/* Tell HA we are still awake. */
-static void report_heartbeat(void)
-{
-    zigbee_report_shown_view_id(app_state_shown_view_id());
-    zigbee_report_awake(true);
-    zigbee_log_neighbors();
-}
 
 /* The wake is idle (wake_is_idle()): true while the wake goes on anyway, because its view has not arrived yet (up to
  * VIEW_WAIT_MS after ACTIVE began). *announced: the wait was logged. */
@@ -287,22 +240,12 @@ static device_state_t run_active(void)
 {
     app_state_set_device_state(STATE_ACTIVE);
     keep_awake_for(IDLE_TIMEOUT_MS);  /* ACTIVE lasts at least this long */
-    bool       reported_occupancy = inputs_occupied();
-    TickType_t last_heartbeat = xTaskGetTickCount();
-    TickType_t start = last_heartbeat;
+    TickType_t start = xTaskGetTickCount();
     bool       view_wait_announced = false;
     for (;;) {
-        report_pending_and_occupancy(start, &reported_occupancy);
+        wake_reports_poll();
         if (battery_ran_low()) {
             return STATE_SHUTDOWN;
-        }
-        if (!wake_reports_pending && battery_simulation_changes() != reported_simulation_changes) {  /* the console */
-            reported_simulation_changes = battery_simulation_changes();
-            report_battery();
-        }
-        if (elapsed_ms(last_heartbeat) >= HEARTBEAT_MS) {
-            last_heartbeat = xTaskGetTickCount();
-            report_heartbeat();
         }
         if (pair_button_held_long()) {
             return STATE_ERASE_NETWORK;
@@ -330,15 +273,7 @@ static device_state_t run_erase_network(void)
 static device_state_t run_shutdown(void)
 {
     bool low_battery = app_state_failure() == FAILURE_LOW_BATTERY;
-    bool latch = false;
-    if (zigbee_is_joined()) {
-        /* HA learns why the device went quiet. Only a confirmed report latches; else the next wake tries again. */
-        if (low_battery) {
-            uint16_t mv = battery_voltage_mv();
-            latch = zigbee_report_battery_low(mv, battery_policy_charge_permille(mv), BATTERY_REPORT_TIMEOUT_MS);
-        }
-        zigbee_report_goodbye(GOODBYE_TIMEOUT_MS);  /* not joined (failed rejoin, unpaired, stack down): nothing to send */
-    }
+    bool latch = wake_reports_goodbye(low_battery);  /* only a confirmed report latches; else the next wake tries again */
     if (latch) {
         battery_policy_latch();
     } else if (low_battery) {

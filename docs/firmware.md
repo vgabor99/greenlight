@@ -15,7 +15,7 @@ knows only the ones below it, so a different panel or a different screen design 
 | The output device: the panel driver and its refresh policy | `panel/` | what a frame shows |
 | Keeping the panel showing the state: snapshot, draw, send, and when to redraw | `display/` | how a screen looks |
 | The transport to HA: decodes HA's writes into views, dataset entries and commits, sends the reports it is asked to and the answers to HA's writes | `zigbee/` | what the data means: the application state, the rules, the screens |
-| Behaviour: states, timeouts, reports, sleep | `state_machine.c` | how the screens look, the panel |
+| Behaviour: states, timeouts, reports, sleep | `state_machine.c`, `wake_reports.c` | how the screens look, the panel |
 | The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `persistent_store.c` | the application |
 | Diagnostics: the console and the sample screens. They may use anything; nothing uses them | `diag/`, `SCREEN_DUMP` | |
 
@@ -30,6 +30,7 @@ this order.
 |---|---|
 | `main.c` | start-up order: sets up the parts, then runs the state machine |
 | `state_machine.c` | the states and timeouts ([behaviour.md](behaviour.md)) |
+| `wake_reports.c` | the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
 | `persistent_store.c` | NVS keys and access ([Persistent state](#persistent-state)) |
 | `data_model.c` | dataset, view and line types and limits, the line format parser, what a view means |
 | `board/board.c` | pin map (`board.h`), RF switch |

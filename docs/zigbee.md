@@ -62,7 +62,7 @@ bits** (0 to 16777215). HA chooses them; the device stores and echoes them and n
 
 ### When the device reports
 
-There is nothing periodic while asleep.
+There is nothing periodic while asleep. The schedule below is `main/wake_reports.c`.
 
 - **On each wake**, right after the (re)join, **only the wake counter**: it is the one uplink frame the push
   depends on (every frame after a wake risks a 13 s stall). HA decides from the values Z2M has cached:
