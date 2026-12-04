@@ -24,34 +24,36 @@ The includes point down:
 
 ```mermaid
 flowchart TB
-    sm[state_machine.c] --> reports[reports/]
-    sm --> display[display/]
-    display --> screen[screen/]
-    display --> panel[panel/]
-    screen -- "the panel's size" --> panel
-    sm --> zigbee[zigbee/]
-    sm --> input[ha_input.c]
-    input --> reports
-    input --> zigbee
-    reports --> zigbee
-    sm --> app[app/]
-    reports --> app
-    input --> app
-    display --> app
-    screen --> app
-    app --> model[data_model.c]
-    screen --> model
-    zigbee --> model
+    sm[state_machine.c] --> store[storage/]
     sm --> board[board/]
-    reports --> board
-    app --> board
+    sm --> display[display/]
+    sm --> app[app/]
+    sm --> reports[reports/]
+    sm --> input[ha_input.c]
+    sm --> zigbee[zigbee/]
+    display --> panel[panel/]
+    display --> screen[screen/]
+    display --> app
+    screen -- "the panel's size" --> panel
+    screen --> model[data_model.c]
+    screen --> app
     panel --> board
-    app --> store[storage/]
-    sm --> store
-    board --> store
+    input --> app
+    input --> zigbee
     %% Drawn from ha_input.c, with no arrowhead: an edge from zigbee/ would make a loop, and Mermaid would break it
     %% by turning an include upwards.
     input -. "zigbee/ calls it back at run time" .- zigbee
+    input --> reports
+    reports --> app
+    reports --> board
+    reports --> zigbee
+    zigbee --> model
+    app --> store
+    app --> model
+    app --> board
+    board --> store
+    %% The line order sets the left-to-right order (Mermaid's layout follows it): keep it when adding an edge, or
+    %% check the drawing for crossings.
 ```
 
 Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
