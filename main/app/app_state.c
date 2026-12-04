@@ -127,7 +127,7 @@ static void log_shown_view(void)
     }
 }
 
-void app_state_apply_view(const view_t *view, view_result_t result)
+bool app_state_apply_view(const view_t *view, view_result_t result)
 {
     bool accepted = result == VIEW_NEW || result == VIEW_TIME_ONLY;
     xSemaphoreTake(lock, portMAX_DELAY);
@@ -142,21 +142,25 @@ void app_state_apply_view(const view_t *view, view_result_t result)
         shown.view.time = view->time;
     }
     xSemaphoreGive(lock);
-    if (accepted) {
-        persistent_store_save_blob(STORE_KEY_SHOWN_VIEW, &shown, shown_view_stored_size(&shown));
-    }
+    /* Shown even if the write fails: HA, not acknowledged, sends the view again, and that rewrites it. */
+    bool stored = !accepted || persistent_store_save_blob(STORE_KEY_SHOWN_VIEW, &shown, shown_view_stored_size(&shown));
     if (result == VIEW_NEW) {
         log_shown_view();
     }
+    return stored;
 }
 
-void app_state_store_dataset(const dataset_t *new_dataset)
+bool app_state_store_dataset(const dataset_t *new_dataset)
 {
+    /* NVS first: a dataset only in RAM would count as "already stored" when HA sends its commit again. */
+    if (!persistent_store_save_blob(STORE_KEY_DATASET, new_dataset, sizeof(*new_dataset))) {
+        return false;
+    }
     xSemaphoreTake(lock, portMAX_DELAY);
     dataset = *new_dataset;
     xSemaphoreGive(lock);
-    persistent_store_save_blob(STORE_KEY_DATASET, &dataset, sizeof(dataset));
     ESP_LOGI(TAG, "dataset %06lx stored: %u lines", (unsigned long)new_dataset->hash, new_dataset->count);
+    return true;
 }
 
 void app_state_set_syncing(bool sync)

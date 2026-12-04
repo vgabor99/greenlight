@@ -30,8 +30,11 @@ void ha_input_on_view(const view_t *view, uint8_t received_mask)
         ESP_LOGI(TAG, "view %06lx %s: bits %08lx time %lu", (unsigned long)view->id,
                  result == VIEW_NEW ? "accepted" : "time only", (unsigned long)view->bits,
                  (unsigned long)view->time);
-        app_state_apply_view(view, result);  /* stored before it is acknowledged */
-        zigbee_report_shown_view_id(view->id);
+        if (app_state_apply_view(view, result)) {  /* stored before it is acknowledged */
+            zigbee_report_shown_view_id(view->id);
+        } else {
+            ESP_LOGW(TAG, "view %06lx not stored: not acknowledged", (unsigned long)view->id);
+        }
         break;
     }
 }
@@ -54,10 +57,11 @@ void ha_input_on_dataset_commit(const zigbee_dataset_commit_t *commit)
     } else if (!commit->dataset) {
         ESP_LOGW(TAG, "ds_commit %06lx rejected: entry %02d missing a part or for another dataset",
                  (unsigned long)commit->hash, commit->first_missing);
-    } else {
-        app_state_store_dataset(commit->dataset);  /* stored before it is acknowledged */
+    } else if (app_state_store_dataset(commit->dataset)) {  /* stored before it is acknowledged */
         ESP_LOGI(TAG, "ds_commit %06lx accepted: %u entries", (unsigned long)commit->hash, commit->count);
         zigbee_report_dataset_hash(commit->hash);
+    } else {
+        ESP_LOGW(TAG, "ds_commit %06lx not stored: not acknowledged", (unsigned long)commit->hash);
     }
     app_state_set_syncing(false);
     keep_awake_for(DATASET_SYNC_HOLD_MS);

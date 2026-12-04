@@ -14,19 +14,22 @@
 #define STORE_KEY_SIMULATED_USB     "sim_usb"   /* u8: the USB power override: 0 sensed, 1 USB, 2 battery */
 #define STORE_KEY_LOW_BATTERY       "bat_low"   /* u8: the LOW_BATTERY latch */
 
-/* Open the namespace; an NVS partition that is full or from a newer format is erased first. */
+/* Writes return false when NVS refuses them, and log it; the caller decides what that means. */
+
+/* Open the namespace; an NVS partition that is full or from a newer format is erased first. Aborts if NVS cannot
+ * be used at all. */
 void persistent_store_open(void);
 
 uint8_t persistent_store_get_u8(const char *key);  /* 0 when missing */
-void    persistent_store_set_u8(const char *key, uint8_t value);
+bool    persistent_store_set_u8(const char *key, uint8_t value);
 bool    persistent_store_get_u16(const char *key, uint16_t *value);  /* false when missing */
-void    persistent_store_set_u16(const char *key, uint16_t value);
+bool    persistent_store_set_u16(const char *key, uint16_t value);
 bool    persistent_store_get_u32(const char *key, uint32_t *value);  /* false when missing */
-void    persistent_store_set_u32(const char *key, uint32_t value);
+bool    persistent_store_set_u32(const char *key, uint32_t value);
 
 /* Fills data with zeros when the blob is missing or has another size. */
 void persistent_store_load_blob(const char *key, void *data, size_t size);
 /* A blob of up to max_size bytes, the rest of data filled with zeros. Returns its size, 0 when missing or larger. */
 size_t persistent_store_load_blob_prefix(const char *key, void *data, size_t max_size);
-void persistent_store_save_blob(const char *key, const void *data, size_t size);
-void persistent_store_erase(const char *key);
+bool persistent_store_save_blob(const char *key, const void *data, size_t size);
+bool persistent_store_erase(const char *key);

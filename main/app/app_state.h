@@ -50,7 +50,8 @@ bool     app_state_view_received(void);  /* a view was applied in this wake */
 
 void app_state_snapshot(app_state_t *state);
 
-/* HA's input, once app/ha_input.c has checked it */
-void app_state_apply_view(const view_t *view, view_result_t result);  /* NEW shows it, TIME_ONLY renews it */
-void app_state_store_dataset(const dataset_t *dataset);
+/* HA's input, once app/ha_input.c has checked it. A view: NEW shows it, TIME_ONLY renews it; false when the shown
+ * view could not be written to NVS. A dataset: false when it could not be written to NVS, and then nothing changes. */
+bool app_state_apply_view(const view_t *view, view_result_t result);
+bool app_state_store_dataset(const dataset_t *dataset);
 void app_state_set_syncing(bool syncing);  /* a valid dataset entry starts a sync, a ds_commit ends it */
