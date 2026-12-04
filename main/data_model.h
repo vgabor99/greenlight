@@ -29,33 +29,11 @@ typedef enum {
     VIEW_NEW,          /* new content: show it */
     VIEW_TIME_ONLY,    /* the id of the shown view: only the time is new */
     VIEW_OUT_OF_SYNC,  /* for another dataset than the stored one: nothing changes */
-    VIEW_INCOMPLETE,   /* id 0, not a whole view: nothing changes (a view missing a field never gets this far) */
+    VIEW_INCOMPLETE,   /* not a whole view (a field missing, or id 0): nothing changes */
 } view_result_t;
 
 /* The rule for a whole view, given the stored dataset's hash and the shown view's id (0 = none). */
 view_result_t data_model_check_view(const view_t *view, uint32_t dataset_hash, uint32_t shown_view_id);
-
-/* A ds_commit (docs/data-model.md#dataset) with the dataset that the entries received for it make up. */
-typedef struct {
-    uint32_t         hash;
-    uint8_t          count;
-    bool             well_formed;    /* hash not 0 and count at most DATASET_MAX_LINES */
-    const dataset_t *dataset;        /* every line arrived, all its parts for this hash; else NULL */
-    uint8_t          first_missing;  /* no dataset: the first line missing a part or with one for another hash */
-} dataset_commit_t;
-
-/* The report that answers HA's input: the acknowledgement (docs/data-model.md#state-exposed-by-the-device), or
- * after an out-of-sync view the dataset the device has. */
-typedef enum {
-    ACK_NONE,
-    ACK_SHOWN_VIEW_ID,
-    ACK_DATASET_HASH,
-} ack_attribute_t;
-
-typedef struct {
-    ack_attribute_t attribute;
-    uint32_t        value;
-} ack_t;
 
 /* Line i of the dataset is active in the view. */
 bool data_model_line_active(const view_t *view, int line);

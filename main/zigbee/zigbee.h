@@ -12,13 +12,29 @@
 #define ZIGBEE_LINE_MAX_PARTS 3   /* a line comes in up to this many ds_entry writes */
 #define ZIGBEE_PART_MAX_BYTES 26  /* longest text of one ds_entry write */
 
-/* What HA writes to the display input (docs/zigbee.md#input-ha-to-device), decoded. Deciding what it means is the
- * receiver's business; it returns the report that answers the write, which is sent once the callback returns. All
- * called in the Zigbee task. */
+#define ZIGBEE_VIEW_ALL_ATTRIBUTES 0x0F  /* on_view's received_mask when all four view_* attributes arrived */
+
+/* One ds_entry write as it arrived. */
 typedef struct {
-    ack_t (*on_view)(const view_t *view);  /* a whole view: all four view_* attributes came in one write */
-    void  (*on_dataset_entry)(bool valid);  /* a ds_entry; valid: an "HHHHHH|II|text" entry, staged */
-    ack_t (*on_dataset_commit)(const dataset_commit_t *commit);
+    int32_t dataset_hash;  /* the dataset it is for; -1 = not a valid "HHHHHH|II|text" entry */
+} zigbee_dataset_entry_t;
+
+/* One ds_commit, with the dataset that the entries received for it make up. */
+typedef struct {
+    uint32_t         hash;
+    uint8_t          count;
+    bool             well_formed;    /* hash not 0 and count at most DATASET_MAX_LINES */
+    const dataset_t *dataset;        /* every line arrived, all its parts for this hash; else NULL */
+    uint8_t          first_missing;  /* no dataset: the first line missing a part or with one for another hash */
+} zigbee_dataset_commit_t;
+
+/* What HA writes to the display input (docs/zigbee.md#input-ha-to-device), decoded. Deciding what it means, and
+ * acknowledging it with the reports below, is the receiver's business. All called in the Zigbee task. */
+typedef struct {
+    /* The view_* attributes of one write; received_mask says which arrived (bit 0 = view_bits). */
+    void (*on_view)(const view_t *view, uint8_t received_mask);
+    void (*on_dataset_entry)(const zigbee_dataset_entry_t *entry);
+    void (*on_dataset_commit)(const zigbee_dataset_commit_t *commit);
 } zigbee_callbacks_t;
 
 /* The reported attributes' first values. */

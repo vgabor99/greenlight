@@ -2,8 +2,7 @@
 
 The device's Zigbee interface: identity, clusters, the state it reports and the writes it accepts. The firmware
 side is `main/zigbee/` (`zigbee_device.c` declares the clusters, `zigbee_reports.c` sends the reports,
-`zigbee_display_input.c` decodes the writes and sends the acknowledgement that `main/app/ha_input.c` returns after
-applying them); the Z2M side
+`zigbee_display_input.c` decodes the writes, which `main/app/ha_input.c` applies and acknowledges); the Z2M side
 is `z2m/greenlight.mjs`. What the values mean is in [data-model.md](data-model.md).
 
 The device is a **sleepy end device**: rx-on-when-idle off, it polls its parent every `PARENT_POLL_MS` (50 ms)
