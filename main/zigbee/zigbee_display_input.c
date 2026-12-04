@@ -1,6 +1,7 @@
 /* The display input (docs/zigbee.md#input-ha-to-device): HA's writes to the custom cluster, decoded and handed to
- * the receiver (zigbee_callbacks_t). A view comes as four view_* attributes in one write; a dataset as ds_entry
- * writes (one per line part) followed by a ds_commit. What they mean is the receiver's business. */
+ * the receiver (zigbee_callbacks_t), whose answer is reported back. A view comes as four view_* attributes in one
+ * write; a dataset as ds_entry writes (one per line part) followed by a ds_commit. What they mean is the receiver's
+ * business. */
 
 #include <string.h>
 #include "esp_log.h"
@@ -11,6 +12,8 @@
 #include "zigbee/zigbee_internal.h"
 
 static const char *TAG = "zb";
+
+#define VIEW_ALL_ATTRIBUTES 0x0F  /* pending_view_mask when all four view_* attributes arrived */
 
 static view_t  pending_view;       /* view_* values received since the last delivery */
 static uint8_t pending_view_mask;  /* which of them (bit 0 = view_bits) */
@@ -25,18 +28,33 @@ typedef struct {
 
 static staged_part_t staged_parts[DATASET_MAX_LINES][ZIGBEE_LINE_MAX_PARTS];
 
+/* ---- Answer ---- */
+
+/* The receiver's answer to a write, sent once the receiver has stored what it took
+ * (docs/data-model.md#state-exposed-by-the-device). */
+static void send_answer(ack_t ack)
+{
+    switch (ack.attribute) {
+    case ACK_SHOWN_VIEW_ID: zigbee_report_shown_view_id(ack.value); break;
+    case ACK_DATASET_HASH:  zigbee_report_dataset_hash(ack.value); break;
+    case ACK_NONE:          break;
+    }
+}
+
 /* ---- View ---- */
 
 /* Runs in the Zigbee task after the frame that carried the view_* writes has been processed, so all four
- * records of one write are in pending_view whatever their order. */
+ * records of one write are in pending_view whatever their order. A view with an attribute missing is not one. */
 static void deliver_view(void *unused)
 {
     view_t  view = pending_view;
     uint8_t received_mask = pending_view_mask;
     deliver_view_queued = false;
     pending_view_mask   = 0;
-    if (zigbee_context.callbacks.on_view) {
-        zigbee_context.callbacks.on_view(&view, received_mask);
+    if (received_mask != VIEW_ALL_ATTRIBUTES) {
+        ESP_LOGW(TAG, "view %06lx incomplete: attributes 0x%x", (unsigned long)view.id, received_mask);
+    } else if (zigbee_context.callbacks.on_view) {
+        send_answer(zigbee_context.callbacks.on_view(&view));
     }
 }
 
@@ -139,9 +157,9 @@ static bool parse_entry_header(const uint8_t *s, entry_header_t *header)
 /* "HHHHHH|II|text": stage one part of a line. */
 static void handle_dataset_entry_write(const uint8_t *s)
 {
-    size_t                 length = s[0];
-    zigbee_dataset_entry_t entry = {.dataset_hash = -1};
-    entry_header_t         header;
+    size_t         length = s[0];
+    bool           valid = false;
+    entry_header_t header;
     if (!parse_entry_header(s, &header)) {
         ESP_LOGW(TAG, "ds_entry: not a valid entry (length %u)", (unsigned)length);
     } else {
@@ -152,12 +170,12 @@ static void handle_dataset_entry_write(const uint8_t *s)
         memset(staged->text, 0, sizeof(staged->text));
         memcpy(staged->text, &s[11], text_length);
         utf8_sanitize(staged->text);
-        entry.dataset_hash = header.dataset_hash;
+        valid = true;
         ESP_LOGI(TAG, "ds_entry %02d.%d%s for %06lx: \"%s\" (%u bytes)", header.line, header.part,
                  header.more ? "+" : "", (unsigned long)header.dataset_hash, staged->text, (unsigned)text_length);
     }
     if (zigbee_context.callbacks.on_dataset_entry) {
-        zigbee_context.callbacks.on_dataset_entry(&entry);
+        zigbee_context.callbacks.on_dataset_entry(valid);
     }
 }
 
@@ -180,8 +198,8 @@ static int assemble_dataset(uint32_t hash, uint8_t count, dataset_t *dataset)
  * entries make up, if they all arrived. */
 static void handle_dataset_commit_write(uint32_t value)
 {
-    static dataset_t        dataset;
-    zigbee_dataset_commit_t commit = {.hash = value & 0xFFFFFF, .count = value >> 24};
+    static dataset_t dataset;
+    dataset_commit_t commit = {.hash = value & 0xFFFFFF, .count = value >> 24};
     commit.well_formed = commit.hash != 0 && commit.count <= DATASET_MAX_LINES;
     if (commit.well_formed) {
         int first_missing = assemble_dataset(commit.hash, commit.count, &dataset);
@@ -193,7 +211,7 @@ static void handle_dataset_commit_write(uint32_t value)
         }
     }
     if (zigbee_context.callbacks.on_dataset_commit) {
-        zigbee_context.callbacks.on_dataset_commit(&commit);
+        send_answer(zigbee_context.callbacks.on_dataset_commit(&commit));
     }
 }
 
