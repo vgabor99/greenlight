@@ -261,7 +261,7 @@ static device_state_t run_erase_network(void)
     app_state_erase_stored();
     ESP_LOGI(TAG, "erasing the network, restarting");
     zigbee_erase_network();  /* does not return */
-    return STATE_BOOT;
+    return STATE_BOOT; /* NOTREACHED */
 }
 
 static device_state_t run_shutdown(void)

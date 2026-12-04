@@ -6,7 +6,7 @@
 
 /* The wake's reports to HA, and when each goes out (docs/zigbee.md#when-the-device-reports). The state machine
  * calls these at the stack's start and at three points of a wake; the values come from the application state, the
- * inputs and the battery. All in the main task. */
+ * inputs and the battery. The order of calls is fixed and drives domain logic. All in the main task. */
 
 /* The attributes' first values, set when the stack starts: Z2M reads them before any report (its interview, a get). */
 zigbee_initial_values_t wake_reports_initial_values(uint32_t wake_number);
