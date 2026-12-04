@@ -149,7 +149,6 @@ static device_state_t run_boot(void)
     bool pair_on_boot = persistent_store_get_u8(STORE_KEY_PAIR_ON_BOOT);
     app_state_load();
     wake_number = persistent_store_next_wake_count();
-    app_state_set_wake_number(wake_number);
     ESP_LOGI(TAG, "boot: pair_now=%d dataset=%06lx view=%06lx wake=%lu", pair_on_boot,
              (unsigned long)app_state_dataset_hash(), (unsigned long)app_state_shown_view_id(),
              (unsigned long)wake_number);

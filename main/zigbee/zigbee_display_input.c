@@ -144,8 +144,6 @@ static void handle_dataset_entry_write(const uint8_t *s)
     entry_header_t         header;
     if (!parse_entry_header(s, &header)) {
         ESP_LOGW(TAG, "ds_entry: not a valid entry (length %u)", (unsigned)length);
-        memcpy(entry.text, &s[1], length > ZIGBEE_PART_MAX_BYTES ? ZIGBEE_PART_MAX_BYTES : length);
-        utf8_sanitize(entry.text);
     } else {
         size_t         text_length = length - 10;
         staged_part_t *staged = &staged_parts[header.line][header.part];
@@ -155,10 +153,6 @@ static void handle_dataset_entry_write(const uint8_t *s)
         memcpy(staged->text, &s[11], text_length);
         utf8_sanitize(staged->text);
         entry.dataset_hash = header.dataset_hash;
-        entry.index        = header.line;
-        entry.part         = header.part;
-        entry.more         = header.more;
-        memcpy(entry.text, staged->text, sizeof(entry.text));
         ESP_LOGI(TAG, "ds_entry %02d.%d%s for %06lx: \"%s\" (%u bytes)", header.line, header.part,
                  header.more ? "+" : "", (unsigned long)header.dataset_hash, staged->text, (unsigned)text_length);
     }

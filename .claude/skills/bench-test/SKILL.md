@@ -47,8 +47,8 @@ python tools/console.py --send "bat 3450" --send "20:usb 1" --for 40
 Before sending any view or dataset write:
 
 1. Start a serial logger in the background first, and report a verdict per write from it.
-2. Take the current dataset hash from the device (debug screen `DS xxxxxx n=N`, or the serial log), not from an
-   old test log. A view with another hash is just "out of sync".
+2. Take the current dataset hash from the device (the boot line of the serial log, `boot: ... dataset=xxxxxx`),
+   not from an old test log. A view with another hash is just "out of sync".
 3. Send one write and check its verdict, then the rest, one at a time (no parallel publishes when spacing
    matters).
 

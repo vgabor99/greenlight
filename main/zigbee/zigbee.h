@@ -14,13 +14,9 @@
 
 #define ZIGBEE_VIEW_ALL_ATTRIBUTES 0x0F  /* on_view's received_mask when all four view_* attributes arrived */
 
-/* One ds_entry write as it arrived: part `part` of line `index` of the dataset `dataset_hash`. */
+/* One ds_entry write as it arrived. */
 typedef struct {
-    int32_t dataset_hash;  /* -1 = not a valid "HHHHHH|II|text" entry */
-    uint8_t index;
-    uint8_t part;          /* 0 .. ZIGBEE_LINE_MAX_PARTS-1 */
-    bool    more;          /* another part of this line follows */
-    char    text[ZIGBEE_PART_MAX_BYTES + 1];
+    int32_t dataset_hash;  /* the dataset it is for; -1 = not a valid "HHHHHH|II|text" entry */
 } zigbee_dataset_entry_t;
 
 /* One ds_commit, with the dataset that the entries received for it make up. */

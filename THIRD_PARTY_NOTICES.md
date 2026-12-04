@@ -26,6 +26,4 @@ The ESP-IDF component manager downloads these into `managed_components/` (versio
 |---|---|
 | [esp-zigbee-lib](https://components.espressif.com/components/espressif/esp-zigbee-lib) (Espressif) | Apache License 2.0 |
 | [esp-zboss-lib](https://components.espressif.com/components/espressif/esp-zboss-lib) (DSR Corporation, Espressif) | its own license: binary use only, and only on Espressif chips (see the `LICENSE` file in the component) |
-| [u8g2](https://github.com/olikraus/u8g2) (Oliver Kraus), used for the debug screen's text | 2-clause BSD |
-| UW ttyp0 font, Copyright 2012-2025 Uwe Waldmann, in u8g2 as `u8g2_font_t0_16b_te` (debug screen only) | the ttyp0 license ([u8g2 font licenses](https://github.com/olikraus/u8g2/wiki/fntgrpttyp0)) |
 | [ESP-IDF](https://github.com/espressif/esp-idf) (Espressif) | Apache License 2.0 |

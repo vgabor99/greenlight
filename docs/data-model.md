@@ -115,7 +115,7 @@ inverted `sync` badge is drawn over the top-right corner while the view is **sta
   most 8 s after the last view. A lost change push is repaired by the next periodic push.
 - At boot the stored view is normally stale, so the boot screen has the badge and the wake push removes it.
 - The flag is redrawn when it flips: the state loops call `display_wait_ms()` every 20-100 ms, which redraws
-  when the flag (on the debug screen, the shown age) differs from what was drawn. No timer.
+  when the flag differs from what was drawn. No timer.
 - SHUTDOWN draws the flag as it is at that moment; the sleep screen keeps it until the next wake, so a wake
   that ended without fresh data sleeps with the badge.
 - A view with the same `id` as the shown one changes nothing on the screen apart from the flag, and is

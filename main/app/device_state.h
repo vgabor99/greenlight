@@ -6,7 +6,7 @@ typedef enum {
     STATE_SHUTDOWN, STATE_SLEEP, STATE_LOW_BATTERY,
 } device_state_t;
 
-/* "BOOT", "UNPAIRED", ... as in the log and on the debug screen */
+/* "BOOT", "UNPAIRED", ... as in the log */
 const char *device_state_name(device_state_t state);
 
 /* Why this wake failed. From then on the screen shows the failure whatever the state

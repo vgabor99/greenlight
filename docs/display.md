@@ -5,8 +5,7 @@ How the screens are built and when each is shown. What they look like, and why, 
 [hardware.md](hardware.md#e-paper-panel).
 
 The code: `main/app/screen_content.c` decides from the application state which screen to show
-(`screen_content_of()`), `main/display/display.c` redraws, `main/screen/status_screen.c` draws the proper screen and
-`main/screen/debug_screen.c` the debug screen.
+(`screen_content_of()`), `main/display/display.c` redraws and `main/screen/status_screen.c` draws the screen.
 
 ## Refresh policy
 
@@ -70,28 +69,6 @@ The look is in the [UI spec](uispec/ui-spec.md#device-screens); the sizes as bui
 
 In every other case the house screen is shown: BOOT draws the stored view (blank when there is none), SHUTDOWN the
 stored view (*Synchronizing* when there is none). A failure screen stays until the next wake.
-
-## Debug screen
-
-For RnD, built with `idf.py -DDEBUG_SCREEN=1 build` instead of the proper screen (macro `RENDER_DEBUG_SCREEN`;
-`=0` switches back, CMake caches the value). u8g2 font `t0_16b_te` (UW ttyp0 Bold, 49 columns x 16 px rows; 1 px
-fonts are too faint on this panel), the same in every state; rows show the raw `II|name|state` text:
-
-```
-ACTIVE    3.86V w412 37.2s          state; battery (with USB or LOW), wake counter, uptime
-DS 499181 n=4  VIEW 969F82          stored dataset (hash, entries) and shown view id
-age 3s / 8s FRESH  2 lines         age of the last view received, its validity, the staleness flag,
-                                    active line count ("OUT OF SYNC" if the last view was); age "-" = unknown
-1 02|Teraszajtó|nyitva              ... the shown lines (up to 6; with more, 5 and "+N more"; "ALL OK" for none)
-36.9 V 969F82 b=00000005 OK         last received writes, newest first, uptime stamp:
-36.7 D 499181 n=4 OK                  V = view (OK, TIME, OOS ds=<hash>, PART m=<attributes>),
-36.5 E 03.0 0D|Nappali lámpa|be       E = ds_entry line.part (+ = more parts follow) and text,
-                                      D = ds_commit (OK, SAME, REJ idx=<first missing>, BAD N)
-```
-
-The age ticks, so the debug screen refreshes about once a second while awake. Rows longer than 49 characters are
-cut off. Outgoing reports are not shown. A dataset sync of 32 entries scrolls the receive log; only the last few
-are visible.
 
 ## Checking against the mockups
 

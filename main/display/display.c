@@ -45,8 +45,8 @@ bool display_power_on(void)
     return !panel_failed;
 }
 
-/* Cleanest state for power-off: full white reset, then the screen to sleep with (SLEEP on the debug screen). After a
- * failed power-on only the power-off, which holds the panel pins low: each refresh would wait 10 s for BUSY. */
+/* Cleanest state for power-off: full white reset, then the screen to sleep with. After a failed power-on only the
+ * power-off, which holds the panel pins low: each refresh would wait 10 s for BUSY. */
 void display_power_off(void)
 {
     if (panel_failed) {

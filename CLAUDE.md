@@ -54,8 +54,8 @@ idf.py menuconfig             # then: idf.py save-defconfig (sdkconfig.defaults 
 - The USB port is exclusive: close any monitor or gdb session before flashing. A board in deep sleep has no USB:
   wake it first.
 - `idf.py monitor` needs a TTY; read the log with `tools/console.py` (the `bench-test` skill).
-- Build switches (CMake caches them, `=0` switches back): `-DDEBUG_SCREEN=1`, `-DSCREEN_DUMP=1`,
-  `-DSIM_SLEEP=1`, `-DSLEEP_TIMER_S=N` ([docs/firmware.md](docs/firmware.md#build-switches)).
+- Build switches (CMake caches them, `=0` switches back): `-DSCREEN_DUMP=1`, `-DSIM_SLEEP=1`,
+  `-DSLEEP_TIMER_S=N` ([docs/firmware.md](docs/firmware.md#build-switches)).
 - There are no automated tests; testing is on the board.
 
 ## Code conventions

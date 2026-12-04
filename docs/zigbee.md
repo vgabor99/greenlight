@@ -113,8 +113,7 @@ contract; the names exist only in Z2M. A numeric key with an explicit type (`{"4
 HA sends it: [home-assistant.md](home-assistant.md#push-automation). The device collects the four values and applies them once the whole frame has been processed (`deliver_view()`,
 deferred to the Zigbee task's next turn, after the frame), so the order of the records does not matter:
 
-- `view_id` = 0 or not all four attributes arrived: **incomplete**. Ignored, apart from the log and the debug
-  screen.
+- `view_id` = 0 or not all four attributes arrived: **incomplete**. Ignored, apart from the log.
 - `view_ds` != stored `dataset_hash`: **out of sync**. The stored view is kept (the screen shows *Synchronizing*
   while awake); `shown_view_id` is not reported. The device reports `dataset_hash` (so HA's cached value is
   right) and stays awake `RESYNC_HOLD_MS` for the resync.

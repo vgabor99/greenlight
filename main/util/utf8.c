@@ -36,15 +36,3 @@ void utf8_sanitize(char *text)
         }
     }
 }
-
-size_t utf8_prefix_length(const char *text, int characters)
-{
-    const char *p = text;
-    for (; *p && characters > 0; characters--) {
-        p++;
-        while ((*p & 0xC0) == 0x80) {
-            p++;
-        }
-    }
-    return p - text;
-}

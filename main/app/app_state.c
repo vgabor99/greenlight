@@ -3,11 +3,9 @@
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include "freertos/task.h"
 #include "esp_log.h"
 #include "app/app_state.h"
 #include "app/view_freshness.h"
-#include "board/battery.h"
 #include "persistent_store.h"
 
 static const char *TAG = "greenlight";
@@ -24,18 +22,14 @@ static size_t shown_view_stored_size(const shown_view_t *view)
     return SHOWN_VIEW_HEADER_BYTES + view->line_count * sizeof(view->lines[0]);
 }
 
-static SemaphoreHandle_t          lock;
-static device_state_t             device_state;
-static volatile failure_t         current_failure;
-static uint32_t                   wake_number;
-static uint32_t                   changes;
-static dataset_t                  dataset;
-static shown_view_t               shown;
-static bool                       out_of_sync;    /* the last view received was for another dataset (not stored) */
-static bool                       syncing;        /* dataset entries arrived and their commit has not */
-static volatile bool              view_received;  /* a view was applied in this wake (VIEW_WAIT_MS) */
-static received_write_t received_writes[APP_STATE_RECEIVED_WRITES];  /* ring; next_write_slot is the next slot */
-static int                        next_write_slot, received_write_count;
+static SemaphoreHandle_t  lock;
+static device_state_t     device_state;
+static volatile failure_t current_failure;
+static dataset_t          dataset;
+static shown_view_t       shown;
+static bool               out_of_sync;    /* the last view received was for another dataset (not stored) */
+static bool               syncing;        /* dataset entries arrived and their commit has not */
+static volatile bool      view_received;  /* a view was applied in this wake (VIEW_WAIT_MS) */
 
 void app_state_init(void)
 {
@@ -63,20 +57,13 @@ void app_state_set_device_state(device_state_t state)
 {
     xSemaphoreTake(lock, portMAX_DELAY);
     device_state = state;
-    changes++;
     xSemaphoreGive(lock);
-}
-
-void app_state_set_wake_number(uint32_t number)
-{
-    wake_number = number;
 }
 
 void app_state_set_failure(failure_t failure)
 {
     xSemaphoreTake(lock, portMAX_DELAY);
     current_failure = failure;
-    changes++;
     xSemaphoreGive(lock);
 }
 
@@ -109,29 +96,14 @@ bool app_state_view_received(void)
 void app_state_snapshot(app_state_t *state)
 {
     xSemaphoreTake(lock, portMAX_DELAY);
-    state->state                = device_state;
-    state->failure              = current_failure;
-    state->changes              = changes;
-    state->dataset_hash         = dataset.hash;
-    state->dataset_lines        = dataset.count;
-    state->shown                = shown;
-    state->syncing              = syncing;
-    state->out_of_sync          = out_of_sync;
-    state->received_write_count = received_write_count;
-    for (int i = 0; i < received_write_count; i++) {  /* newest first */
-        int slot = (next_write_slot - 1 - i + APP_STATE_RECEIVED_WRITES) % APP_STATE_RECEIVED_WRITES;
-        state->received_writes[i] = received_writes[slot];
-    }
+    state->state       = device_state;
+    state->failure     = current_failure;
+    state->shown       = shown;
+    state->syncing     = syncing;
+    state->out_of_sync = out_of_sync;
     xSemaphoreGive(lock);
-    state->stale                      = view_freshness_is_stale();
-    state->age_ms                     = view_freshness_age_ms();
-    state->valid_ms                   = VIEW_VALID_MS;
-    state->wake_number                = wake_number;
-    state->uptime_ms                  = pdTICKS_TO_MS(xTaskGetTickCount());
-    state->battery_mv                 = battery_voltage_mv();
-    state->on_usb_power               = battery_on_usb_power();
-    state->battery_low                = battery_low_latched() || battery_is_low();
-    state->battery_simulation_changes = battery_simulation_changes();
+    state->stale  = view_freshness_is_stale();
+    state->age_ms = view_freshness_age_ms();
 }
 
 /* Show the view: take the text of its active lines from the dataset. */
@@ -169,7 +141,6 @@ void app_state_apply_view(const view_t *view, view_result_t result)
     } else if (result == VIEW_TIME_ONLY) {
         shown.view.time = view->time;
     }
-    changes++;
     xSemaphoreGive(lock);
     if (accepted) {
         persistent_store_save_blob(STORE_KEY_SHOWN_VIEW, &shown, shown_view_stored_size(&shown));
@@ -183,26 +154,14 @@ void app_state_store_dataset(const dataset_t *new_dataset)
 {
     xSemaphoreTake(lock, portMAX_DELAY);
     dataset = *new_dataset;
-    changes++;
     xSemaphoreGive(lock);
     persistent_store_save_blob(STORE_KEY_DATASET, &dataset, sizeof(dataset));
     ESP_LOGI(TAG, "dataset %06lx stored: %u lines", (unsigned long)new_dataset->hash, new_dataset->count);
 }
 
-void app_state_note_received(const received_write_t *write)
+void app_state_set_syncing(bool sync)
 {
     xSemaphoreTake(lock, portMAX_DELAY);
-    if (write->kind == RECEIVED_DATASET_ENTRY && write->entry.dataset_hash >= 0) {
-        syncing = true;
-    } else if (write->kind == RECEIVED_DATASET_COMMIT) {
-        syncing = false;
-    }
-    received_writes[next_write_slot]           = *write;
-    received_writes[next_write_slot].uptime_ms = pdTICKS_TO_MS(xTaskGetTickCount());
-    next_write_slot = (next_write_slot + 1) % APP_STATE_RECEIVED_WRITES;
-    if (received_write_count < APP_STATE_RECEIVED_WRITES) {
-        received_write_count++;
-    }
-    changes++;
+    syncing = sync;
     xSemaphoreGive(lock);
 }

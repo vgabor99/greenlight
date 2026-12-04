@@ -41,7 +41,7 @@ live the same day.
 
 ### Rev 8: the designed screen (2026-10-31)
 
-The designed screens from the UI spec replaced the debug screen, which stays behind a build switch. The line
+The designed screens from the UI spec replaced the debug screen, which stayed behind a build switch. The line
 format became `II|name|state` with an icon id from an append-only table; fonts (Inter) and icons (MDI) are
 generated bitmaps instead of u8g2 fonts.
 
@@ -81,6 +81,9 @@ generated bitmaps instead of u8g2 fonts.
   like *Unpaired*: the user knows the step as pairing, and the icon and the hint line tell the two screens apart.
 - 2026-12-02: the battery shows 100 % at 4.1 V instead of 4.2 V. On the first full charge the device read at
   most 4162 mV while charging and about 4110 mV after the charger cut off, so a full cell showed 91 %.
+- 2026-12-04: the debug screen was removed, with its build switch (`DEBUG_SCREEN`), u8g2 and the log of received
+  writes it showed. It was a text screen for RnD: the device state, the dataset and view hashes, the shown lines
+  and the last writes from HA. The serial log has the same facts, and `SCREEN_DUMP` checks the real screens.
 
 ## Rejected options
 
@@ -136,6 +139,7 @@ What was tried on the SSD1683 panel and did not work (what works is in
   ("Invalid external converter ... was ignored").
 - **A full hex framebuffer dump took 3 s per frame** on the console and made HA's dataset commits time out;
   `SCREEN_DUMP` prints only the non-white runs and is off in normal builds.
-- **1 px fonts are too faint on this panel**: the debug screen uses UW ttyp0 Bold.
+- **1 px fonts are too faint on this panel**: the debug screen used UW ttyp0 Bold, and the Inter weights are a
+  step heavier than the mockups' ([display.md](display.md#fonts-and-icons)).
 - **Bench writes need the serial log running first**, and the dataset hash must come from the device, not an
   old log: 20 views with a stale hash were all out of sync, unnoticed (2026-10-27).
