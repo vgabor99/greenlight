@@ -54,11 +54,13 @@ flowchart TB
     app --> store[storage/]
     sm --> store
     board --> store
-    zigbee -. "callbacks at run time" .-> input
+    %% Drawn from ha_input.c, with no arrowhead: an edge from zigbee/ would make a loop, and Mermaid would break it
+    %% by turning an include upwards.
+    input -. "zigbee/ calls it back at run time" .- zigbee
 ```
 
 Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
-`diag/`, which may use anything and which nothing uses. The dashed arrow is the only call upwards: `zigbee/` calls
+`diag/`, which may use anything and which nothing uses. The dotted line is the only call upwards: `zigbee/` calls
 `ha_input.c` through the callbacks the state machine hands it. Only `ha_input.c` and `reports/` join the app and
 the transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. All data that goes out to HA
 leaves through `reports/`; `ha_input.c` uses `zigbee/` only for the types of the decoded writes. So another
