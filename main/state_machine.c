@@ -107,9 +107,8 @@ static device_state_t check_battery_at_boot(void)
     return STATE_BOOT;
 }
 
-/* Start the Zigbee stack, and the panel with the stored view while the stack starts up. False if the panel
- * failed. */
-static bool start_stack_and_panel(void)
+/* Start the Zigbee stack with the stored state. It starts up in the background: zigbee_wait_started() waits for it. */
+static void start_stack(void)
 {
     boot_tick = xTaskGetTickCount();
     zigbee_callbacks_t callbacks = {
@@ -124,10 +123,13 @@ static bool start_stack_and_panel(void)
         .battery_mv    = battery_voltage_mv(),
     };
     zigbee_start(&callbacks, &initial);
+}
 
-    /* The panel continues from its sleep frame or is cleared (docs/behaviour.md#panel-on-each-wake), in parallel with
-     * the stack start-up. A failed panel ends the wake, with no recovery: the failure stays visible
-     * (docs/behaviour.md#failure-modes). */
+/* Power on the panel and draw the stored view, while the stack starts up. The panel continues from its sleep frame
+ * or is cleared (docs/behaviour.md#panel-on-each-wake). False if the panel failed: that ends the wake, with no
+ * recovery, so the failure stays visible (docs/behaviour.md#failure-modes). */
+static bool start_panel(void)
+{
     if (!display_power_on()) {
         ESP_LOGE(TAG, "e-paper init failed");
         return false;
@@ -155,7 +157,8 @@ static device_state_t run_boot(void)
 #ifdef SCREEN_DUMP
     sample_screens_dump();  /* before the stack starts, so its log does not cut into the dump */
 #endif
-    bool panel_ok = start_stack_and_panel();
+    start_stack();
+    bool panel_ok = start_panel();  /* in parallel with the stack start-up */
 
     bool factory_new = false;
     if (!zigbee_wait_started(STACK_START_TIMEOUT_MS, &factory_new)) {
