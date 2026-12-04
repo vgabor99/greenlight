@@ -112,8 +112,9 @@ contract; the names exist only in Z2M. A numeric key with an explicit type (`{"4
 ### View push
 
 **All four `view_*` attributes in one write, one frame** (28 bytes of ZCL payload, 4 records of 7 bytes). When
-HA sends it: [home-assistant.md](home-assistant.md#push-automation). The device collects the four values and applies them once the whole frame has been processed (`deliver_view()`,
-deferred to the Zigbee task's next turn, after the frame), so the order of the records does not matter:
+HA sends it: [home-assistant.md](home-assistant.md#push-automation). The device collects the four values and
+applies them once the whole frame has been processed (`deliver_view()`, deferred to the Zigbee task's next turn,
+after the frame), so the order of the records does not matter:
 
 - `view_id` = 0 or not all four attributes arrived: **incomplete**. Ignored, apart from the log.
 - `view_ds` != stored `dataset_hash`: **out of sync**. The stored view is kept (the screen shows *Synchronizing*
@@ -122,7 +123,7 @@ deferred to the Zigbee task's next turn, after the frame), so the order of the r
 - `view_id` == `shown_view_id`: nothing new to draw, but the view is fresh again. Store the time, report
   `shown_view_id` (the acknowledgement).
 - otherwise: take the text of the active lines from the dataset and the bits, store it with the id and the time,
-  redraw, report `shown_view_id`.
+  report `shown_view_id`; the screen is redrawn from the stored view.
 
 ### Dataset sync
 
@@ -180,13 +181,15 @@ view shows lines 0 and 2.
 
 ## Battery
 
-Once per wake the device reports `batteryPercentageRemaining` (half percents, from a rough LiPo curve: 3.3 V
-0 %, 3.5 V 5 %, 3.6 V 12 %, 3.7 V 30 %, 3.8 V 50 %, 4.0 V 80 %, 4.1 V 100 %, interpolated;
-`battery_policy_charge_permille()`; 4.1 V, not 4.2 V, is what the device reads on a full cell), `batteryAlarmState` (bit 0 = low) and the exact voltage as 0xFC8A
-`battery_mv`. The same reports go out at SHUTDOWN after a low battery
-([When the device reports](#when-the-device-reports)). The static Power Configuration attributes are set from the
-start: `batterySize` 0x0031 = 2 (Other), `batteryQuantity` 0x0033 = 1, `batteryRatedVoltage` 0x0034 = 37 (3.7 V),
-`batteryAHrRating` 0x0032 = 100 (units of 10 mAh).
+Once per wake the device reports `batteryPercentageRemaining`, `batteryAlarmState` (bit 0 = low) and the exact
+voltage as 0xFC8A `battery_mv`. The same reports go out at SHUTDOWN after a low battery
+([When the device reports](#when-the-device-reports)).
+
+The percentage, in half percents, comes from a rough LiPo curve: 3.3 V 0 %, 3.5 V 5 %, 3.6 V 12 %, 3.7 V 30 %,
+3.8 V 50 %, 4.0 V 80 %, 4.1 V 100 %, interpolated (`battery_policy_charge_permille()`). The curve ends at 4.1 V,
+not 4.2 V, because that is what the device reads on a full cell. The static Power Configuration attributes are set
+from the start: `batterySize` 0x0031 = 2 (Other), `batteryQuantity` 0x0033 = 1, `batteryRatedVoltage` 0x0034 = 37
+(3.7 V), `batteryAHrRating` 0x0032 = 100 (units of 10 mAh).
 
 - Percent pitfall: the ZCL percentage is in half percents and Z2M divides by 2, so 100 % is the raw value 200.
 - Z2M names follow zigbee-herdsman-converters' `battery()` helper: `battery` (%), `voltage` (mV) and

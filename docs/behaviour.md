@@ -1,8 +1,9 @@
 # Device behaviour
 
 How the device reacts to its inputs: states, timeouts, sleep, pairing, low battery and failures. The code is
-`main/state_machine.c` (states, timeouts) with `main/ha_link/wake_reports.c` (the reports), `main/app/battery_policy.c` (the
-low-battery rules) and `main/board/` (inputs, sleep, battery measurement).
+`main/state_machine.c` (states, timeouts) with `main/ha_link/wake_reports.c` (the reports), `main/ha_link/ha_input.c`
+(how long HA's writes keep it awake), `main/app/battery_policy.c` (the low-battery rules) and `main/board/` (inputs,
+sleep, battery measurement).
 
 ## Inputs
 
@@ -72,7 +73,7 @@ The same in text (the screen each state shows is in [display.md](display.md#devi
 | **REJOIN** | restores the network from NVS and rejoins; the stored view is on screen | joined -> ACTIVE; pair button held `PAIR_BUTTON_HOLD_MS` -> ERASE_NETWORK (so a device whose network is gone can be paired again); `REJOIN_TIMEOUT_MS` expired -> SHUTDOWN |
 | **ACTIVE** | listens continuously, receives pushes, redraws, reports; heartbeat every `HEARTBEAT_MS` | `IDLE_TIMEOUT_MS` expired, no hold left (and `VIEW_WAIT_MS` passed or a view arrived) -> SHUTDOWN; pair button held `PAIR_BUTTON_HOLD_MS` -> ERASE_NETWORK; battery low -> SHUTDOWN |
 | **ERASE_NETWORK** | set the `pair_now` flag, clear the stored dataset and view, polite leave, erase the Zigbee storage, restart | restart -> BOOT (-> PAIRING) |
-| **SHUTDOWN** | if joined, report `occupancy` = 0 and `awake` = false and wait for Z2M to confirm them (up to `GOODBYE_TIMEOUT_MS`; a failed rejoin, an unpaired device or a stack that did not start sends nothing); then the final clean refresh (clear, then render the current view; skipped if the panel failed at boot); `epaper_power_off()`. After a low battery: report the battery (`battery_low`) before the goodbye until Z2M confirms it (up to `BATTERY_REPORT_TIMEOUT_MS`), and draw the *Battery dead* screen | -> SLEEP; if an input is already active, the next wake is immediate. After a low battery: confirmed: latch `bat_low`, -> LOW_BATTERY; not confirmed (or not joined): -> SLEEP, the next wake tries again |
+| **SHUTDOWN** | if joined (a failed rejoin, an unpaired device or a stack that did not start sends nothing): after a low battery, first report the battery (`battery_low`) until Z2M confirms it (up to `BATTERY_REPORT_TIMEOUT_MS`); then the goodbye, `occupancy` = 0 and `awake` = false, until Z2M confirms them (up to `GOODBYE_TIMEOUT_MS`). Then the final clean refresh: clear, then render the current view, or the *Battery dead* screen after a low battery (skipped if the panel failed at boot); `epaper_power_off()` | -> SLEEP; if an input is already active, the next wake is immediate. After a low battery: confirmed: latch `bat_low`, -> LOW_BATTERY; not confirmed (or not joined): -> SLEEP, the next wake tries again |
 | **LOW_BATTERY** | the *Battery dead* screen is on the panel, the radio is off; the PIR and the pair button are ignored | USB power -> BOOT (restart) |
 
 Rules that keep it simple:

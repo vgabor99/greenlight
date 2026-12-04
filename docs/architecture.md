@@ -68,9 +68,9 @@ converter in [`z2m/`](../z2m/) and the Home Assistant templates and automation i
 
 ## Data model
 
-Data is split into two parts to minimize data transfer. Lost frames are the biggest cause of delays, so the "happy path"
-uses the minimum number of frames: each wake is one frame up (the wake counter) and one frame down (the view). Details:
-[data-model.md](data-model.md).
+Data is split into two parts to keep the number of frames low. Lost frames are the biggest cause of delays, so the
+"happy path" uses the minimum number of frames: each wake is one frame up (the wake counter) and one frame down
+(the view). Details: [data-model.md](data-model.md).
 
 **Dataset**
 
@@ -106,7 +106,8 @@ Every Zigbee frame may get lost, causing a long delay, so critical data is excha
 counter, and Home Assistant answers with the view. During day-to-day operation the dataset is already cached, so this
 minimal exchange is enough to get the first render of live data. These first frames are the most time-critical, and
 unfortunately they are also the ones most often lost. To give them the best chance and keep the wake-to-render time
-low, the 2 seconds after the wake counter are reserved for this exchange, which keeps the Zigbee network free for it.
+low, the device sends nothing else for 2 seconds after the wake counter, which keeps the Zigbee network free for this
+exchange.
 
 After these 2 seconds, when the view has normally arrived, the device reports the rest of its state and diagnostics.
 While the device is awake, the Home Assistant automation pushes new datasets and new views as needed. Both sides also
@@ -114,12 +115,12 @@ send heartbeats, so that each can tell whether the other is still there:
 
 - Home Assistant sends a heartbeat every 5 seconds (the view, even if unchanged). Greenlight uses it for the stale
   badge ([staleness flag](data-model.md#staleness-flag)).
-- Greenlight sends a heartbeat (shown_view_id and awake) every 30 seconds. Home Assistant uses it to detect a lost
+- Greenlight sends a heartbeat (`shown_view_id` and `awake`) every 30 seconds. Home Assistant uses it to detect a lost
   goodbye at the end of the wake ([awake gate](home-assistant.md#push-automation)).
 
-At the end of the wake window, the device sends goodbye messages (awake=false, occupancy=false), then clears the panel
-and renders the current view one last time. The panel is the memory: the e-paper keeps its image without power, so the
-screen keeps showing the last view while the device is in deep sleep. If the wake ended without fresh data, the stale
+At the end of the wake window, the device sends goodbye messages (`awake` = false, `occupancy` = false), then
+clears the panel and renders the current view one last time. The panel is the memory: the e-paper keeps its image
+without power, so the screen keeps showing the last view while the device is in deep sleep. If the wake ended without fresh data, the stale
 badge stays on until the next wake.
 
 ```mermaid

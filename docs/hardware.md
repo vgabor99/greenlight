@@ -47,13 +47,13 @@ enclosure's Fusion 360 sketch, exported as [hardware/mechanical/pcb-layout.dxf](
   right-angle switch facing the bottom edge, its actuator's tip 0.7 mm past it, pressed with a pin through the
   enclosure).
 - All parts are on the front, which faces the panel; the back lies against the enclosure.
-- Heights: the room for parts on the front depends on the area, named by where it lies relative to the battery.
-  On the battery (59 x 37 mm, behind the panel) there is none: the battery fills the gap. Right of it and above
-  it, under the panel, the gap is 6 mm, but nothing goes above it, where the panel has parts on its back, and right
-  of it only flat SMD parts. Below the battery there is no panel, so the gap is 8 mm. The PIR sticks out of the enclosure; its 27 x 14 mm lens (centred on it) sits high enough for flat SMD
-  parts under it (R6, C4, C5), nothing taller. KiCad rule areas mark the
-  battery and the area above it; that one is L-shaped, leaving a strip left of the panel wire holes for flat SMD
-  parts (C2, C3, not fitted: [BUSY hang](#busy-hang)).
+- Heights: the room for parts on the front depends on where they sit relative to the battery (59 x 37 mm, behind
+  the panel). On the battery there is none: the battery fills the gap. Above and right of the battery, under the
+  panel, the gap is 6 mm; but nothing goes above the battery, where the panel has parts on its back, and only flat
+  SMD parts go right of it. Below the battery there is no panel, so the gap is 8 mm. The PIR sticks out of the
+  enclosure; its 27 x 14 mm lens (centred on it) sits high enough for flat SMD parts under it (R6, C4, C5), nothing
+  taller. KiCad rule areas mark the battery and the area above it. The area above it is L-shaped: it leaves a
+  strip left of the panel wire holes for flat SMD parts (C2, C3, not fitted: [BUSY hang](#busy-hang)).
 - Antenna: the XIAO lies entirely below the panel, its chip antenna at the left end (marked in the Fusion
   sketch), so no metal is over it. No copper fill under the XIAO, and no copper at all (fill, tracks, vias)
   under its antenna end, 7 mm left of it and up to 0.8 mm above the top pin row; tracks reach the XIAO from
@@ -71,7 +71,8 @@ enclosure's Fusion 360 sketch, exported as [hardware/mechanical/pcb-layout.dxf](
   holes no tracks or vias within 3 mm of the left, top and right edges (2.6 mm on the right, beside the panel wire
   holes); below them 0.5 mm, as Freerouting does not know JLCPCB's 0.3 mm copper-to-edge rule.
 - Silkscreen: the battery's outline, the PIR lens (a dashed 27 x 14 mm rectangle), a 6 mm circle around each
-  mounting hole, the panel wire names, BAT+, + and - at the battery wires (J3), and "Greenlight v1 / Gabor Varga 2026" above the pair button.
+  mounting hole, the panel wire names, BAT+, + and - at the battery wires (J3), and "Greenlight v1 / Gabor Varga
+  2026" above the pair button.
 - Routed with Freerouting, then tidied by hand in KiCad; ground fill on both layers. Tracks 0.3 mm, +3V3 and GND
   0.5 mm. The rules follow JLCPCB's limits: 0.3 mm copper to the board edge, 0.15 mm minimum track (Freerouting
   narrows tracks between the XIAO's pads).
@@ -109,8 +110,8 @@ What works on this panel (what was tried and failed is in [history.md](history.m
   datasheet Rev 1.0, section 8.2), so the frame bytes go out unchanged. The framebuffer and the screen dumps stay
   upright. `0x21` has no source-direction bit, and `0x01` `TB` would only turn the gate scan around.
 - Every clear and refresh logs a `panel: ...` line (duration, BUSY level before, black and changed pixel counts):
-  a clear takes 500 ms, a load about 60 ms, a partial 470 ms however many pixels change (tested up to about 22,600 black pixels per
-  frame). Reading these lines: the `panel-troubleshoot` skill.
+  a clear takes 500 ms, a load about 60 ms, a partial 470 ms however many pixels change (tested up to about 22,600
+  black pixels per frame). Reading these lines: the `panel-troubleshoot` skill.
 
 ### BUSY hang
 
@@ -145,8 +146,9 @@ fitted (DNP), and get soldered on only if the board shows supply trouble. Reason
 
 ## Power and battery
 
-- The ESP32-C6 cannot switch itself off; deep sleep is its floor. On the XIAO the cell, the charger and the
-  system share the BAT pad, so a switch that cuts the system would also stop charging.
+- The ESP32-C6 cannot switch itself off; deep sleep is its floor, and the battery's protection circuit is the last
+  cutoff. On the XIAO the cell, the charger and the system share the BAT pad, so a switch that cuts the system
+  would also stop charging.
 - The battery plugs into a JST SH pigtail soldered to the PCB (J3), so it can be unplugged or swapped without
   soldering, and fitted last. The XIAO sits on header pins, so its BAT+ pad on the underside does not reach the
   board: a wire takes it to a PCB pad (J1). It carries the battery's current (charging and the system); the
@@ -160,9 +162,8 @@ fitted (DNP), and get soldered on only if the board shows supply trouble. Reason
   to a PCB pad (J2), like the battery's (J1). The firmware reads it without pulls, and LOW_BATTERY deep-sleeps
   until it goes high ([firmware.md](firmware.md#battery-and-usb-power)). On the breadboard (82k/140k) it read 0.2 V
   on battery, awake and asleep, and high on USB, and a USB plug-in woke LOW_BATTERY; on the PCB it reads low on
-  battery and high on USB too. The 5V pin is not quite 0 V on
-  battery: about 0.33 V from a leak, so the divider draws about 1.2 uA (why not larger values: [history.md](history.md#rejected-options)). The
-  protection circuit is the last cutoff.
+  battery and high on USB too. The 5V pin is not quite 0 V on battery: about 0.33 V from a leak, so the divider
+  draws about 1.2 uA (why not larger values: [history.md](history.md#rejected-options)).
 - PIR supply: the PIR gets +3V3 through R6 (0 Ω), with C4 (100 nF) and C5 (10 uF) to GND at the sensor (net
   `PIR_VDD`). Noise on a PIR's supply can trip it, for example the radio's current bursts. If the board shows
   false triggers, R6 becomes a resistor (about 100 Ω to 1 kΩ) and forms a low-pass filter with C5; at the PIR's

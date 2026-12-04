@@ -5,7 +5,8 @@ ESP-IDF v6.1, C, CMake. Coding conventions (prefixes, includes, log tags) are in
 ## Source layout
 
 Every file under `main/` has one purpose and is named after it. The files are grouped by concern, and a concern
-knows only the ones below it, so a different panel or a different screen design changes only its own part:
+knows only the concerns below it in the diagram after this table, so a different panel or a different screen design
+changes only its own part:
 
 | Concern | Where | Knows nothing of |
 |---|---|---|
@@ -53,11 +54,14 @@ flowchart TB
     %% check the drawing for crossings.
 ```
 
-Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
-`diag/`, which may use anything and which nothing uses. The dotted line is the only call upwards: `zigbee/` calls
-`ha_link/ha_input.c` through the callbacks the state machine hands it. Only `ha_link/` joins the app and the
-transport: `app/` knows nothing of `zigbee/`, and `zigbee/` nothing of `app/`. All data to and from HA passes
-through `ha_link/`. So another 1-bit panel changes `panel/` (the size follows), the layout constants in
+The diagram leaves out `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may
+use; and `diag/`, which may use anything and which nothing uses.
+
+The dotted line is the only call upwards: `zigbee/` calls `ha_link/ha_input.c` through the callbacks that the state
+machine hands it. Only `ha_link/` joins the app and the transport: `app/` knows nothing of `zigbee/`, and `zigbee/`
+knows nothing of `app/`, so all data to and from HA passes through `ha_link/`.
+
+This layering keeps changes local. Another 1-bit panel changes `panel/` (the size follows), the layout constants in
 `screen/status_screen.c` and the bitmaps; another screen design changes `screen/status_screen.c`.
 
 | Path | Purpose |
@@ -109,16 +113,18 @@ External dependencies: the Zigbee libraries (`espressif__esp-zigbee-lib`, `esp-z
 
 `sdkconfig` is generated and git-ignored; `sdkconfig.defaults` (from `idf.py save-defconfig`: target,
 USB-Serial-JTAG primary console, Zigbee end device) holds the non-default settings, so rerun `save-defconfig`
-after changing `menuconfig`. `sdkconfig.ci` holds CI-only overrides (currently empty). `.clangd` strips `-f*` / `-m*` flags so clangd copes with the RISC-V GCC flags in
-`compile_commands.json`.
+after changing `menuconfig`. `sdkconfig.ci` holds CI-only overrides (currently empty).
+
+`.clangd` strips `-f*` / `-m*` flags so that clangd copes with the RISC-V GCC flags in `compile_commands.json`.
 
 ## Tasks and data flow
 
 - `app_main()` sets up the parts in order, then runs the state machine (`state_machine_run()`) in the main task.
 - `input_task` polls and debounces D0 and D1 (level based); `console_task` reads the console commands.
 - The Zigbee task runs the stack and decodes HA's writes; a view is handed on by `deliver_view()` after the whole
-  frame has been processed. In the same task `ha_link/ha_input.c` checks each against the mutex-guarded application
-  state (`app/app_state.c`), applies it and sends the acknowledgement (`ha_link/ha_input_ack.c`).
+  frame has been processed. In the same task, `ha_link/ha_input.c` checks each view and dataset commit
+  against the mutex-guarded application state (`app/app_state.c`), applies it and sends the acknowledgement
+  (`ha_link/ha_input_ack.c`).
 - The state loops wait with `display_wait_ms()`. It takes a snapshot of the state and redraws when the screen would
   change (`render_is_outdated()`): when what should be on it changes, the staleness flag included. So a burst of
   writes is drawn as it arrives; writes during a refresh (about 0.5 s) coalesce into the next one.

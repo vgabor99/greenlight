@@ -125,4 +125,4 @@ inverted `sync` badge is drawn over the top-right corner while the view is **sta
 
 The device reports `awake`, `shown_view_id`, `dataset_hash` and `wake_count`, next to the battery and occupancy
 ([zigbee.md](zigbee.md#state-device-to-ha)). Two of them double as acknowledgements: `shown_view_id` after a
-redraw acknowledges a view push, and `dataset_hash` after a store acknowledges a dataset sync.
+store acknowledges a view push, and `dataset_hash` after a store acknowledges a dataset sync.

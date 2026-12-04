@@ -76,6 +76,6 @@ stored view (*Synchronizing* when there is none). A failure screen stays until t
 boot every screen once with the mockups' content and a few edge cases (malformed line, unknown icon id, long
 name and state, empty state), without drawing them (`main/diag/sample_screens.c`). `tools/fb_dump.py --reset`
 resets the board and saves the frames as PNGs. It costs about 2 s at boot and a few hundred ms per frame (the
-console is slow, and the Zigbee task logs through it too), so it is off in normal builds. Last checked
-2026-10-31: the ten mockups of the time reproduced, the differences being glyph hinting. The mockups are in
-[mockups/](uispec/mockups/) since 2026-11-06.
+console is slow, and the Zigbee task logs through it too), so it is off in normal builds. Last checked on
+2026-10-31: the ten mockups of that time were reproduced, apart from differences in glyph hinting. The mockups
+have been in [mockups/](uispec/mockups/) since 2026-11-06.
