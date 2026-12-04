@@ -32,6 +32,8 @@ static const char *TAG = "greenlight";
 #define GOODBYE_TIMEOUT_MS     5000    /* SHUTDOWN: wait this long for Z2M to confirm occupancy 0 and awake false */
 #define BATTERY_CHECK_MS       1000    /* mid-wake battery check period */
 #define BATTERY_REPORT_TIMEOUT_MS 10000 /* SHUTDOWN: resend the low-battery report this long until Z2M confirms it */
+#define STATE_LOOP_MS          20      /* how often a state loop checks the inputs and redraws (display_wait_ms()) */
+#define PAIRING_POLL_MS        100     /* PAIRING: how often it checks whether the join succeeded */
 
 static TickType_t boot_tick;
 static uint32_t   wake_number;
@@ -199,7 +201,7 @@ static device_state_t run_unpaired(void)
         if (battery_ran_low()) {
             return STATE_SHUTDOWN;
         }
-        display_wait_ms(20);
+        display_wait_ms(STATE_LOOP_MS);
     }
 }
 
@@ -221,7 +223,7 @@ static device_state_t run_pairing(void)
             zigbee_stop_pairing();
             return STATE_SHUTDOWN;
         }
-        display_wait_ms(100);
+        display_wait_ms(PAIRING_POLL_MS);
     }
     zigbee_stop_pairing();
     ESP_LOGW(TAG, "pairing window over");
@@ -242,7 +244,7 @@ static device_state_t run_rejoin(void)
         if (pair_button_held_long()) {  /* network lost: allow re-pairing */
             return STATE_ERASE_NETWORK;
         }
-        display_wait_ms(20);
+        display_wait_ms(STATE_LOOP_MS);
     }
     ESP_LOGW(TAG, "rejoin failed");
     battery_measure();
@@ -317,7 +319,7 @@ static device_state_t run_active(void)
         if (wake_is_idle() && !keep_waiting_for_view(start, &view_wait_announced)) {
             return STATE_SHUTDOWN;
         }
-        display_wait_ms(20);
+        display_wait_ms(STATE_LOOP_MS);
     }
 }
 

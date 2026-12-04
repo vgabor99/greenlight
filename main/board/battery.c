@@ -30,7 +30,7 @@ void battery_init(void)
 {
     usb_sense_init();
     battery_sense_init();
-    measured_mv = battery_sense_read_mv(true);
+    measured_mv = battery_sense_log_mv();
     uint16_t mv;
     if (persistent_store_get_u16(STORE_KEY_SIMULATED_MV, &mv)) {
         simulated_mv = mv;
@@ -43,7 +43,7 @@ void battery_init(void)
 
 void battery_measure(void)
 {
-    measured_mv = battery_sense_read_mv(false);
+    measured_mv = battery_sense_read_mv();
 }
 
 uint16_t battery_voltage_mv(void)

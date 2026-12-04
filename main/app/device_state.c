@@ -8,5 +8,5 @@ _Static_assert(sizeof(state_names) / sizeof(state_names[0]) == STATE_LOW_BATTERY
 
 const char *device_state_name(device_state_t state)
 {
-    return state_names[state];
+    return (unsigned)state < sizeof(state_names) / sizeof(state_names[0]) ? state_names[state] : "?";
 }

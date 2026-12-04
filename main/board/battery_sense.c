@@ -54,8 +54,10 @@ void battery_sense_init(void)
     ready = set_up();  /* a failed setup is not retried: every read then returns 0 */
 }
 
-uint16_t battery_sense_read_mv(bool log)
+/* VBAT in mV, with the pin voltage it comes from and the samples that made it; 0 if the ADC failed. */
+static uint16_t measure(int *pin_mv, int *samples)
 {
+    *pin_mv = *samples = 0;
     if (!ready) {
         return 0;
     }
@@ -73,9 +75,23 @@ uint16_t battery_sense_read_mv(bool log)
         ESP_LOGE(TAG, "battery sense: ADC read failed");
         return 0;
     }
-    int pin_mv = sum / count;
-    if (log) {
-        ESP_LOGI(TAG, "battery sense: pin %d mV, vbat %d mV (%d samples)", pin_mv, pin_mv * DIVIDER_RATIO, count);
+    *pin_mv  = sum / count;
+    *samples = count;
+    return *pin_mv * DIVIDER_RATIO;
+}
+
+uint16_t battery_sense_read_mv(void)
+{
+    int pin_mv, samples;
+    return measure(&pin_mv, &samples);
+}
+
+uint16_t battery_sense_log_mv(void)
+{
+    int pin_mv, samples;
+    int vbat_mv = measure(&pin_mv, &samples);
+    if (samples > 0) {  /* else measure() has logged the failure */
+        ESP_LOGI(TAG, "battery sense: pin %d mV, vbat %d mV (%d samples)", pin_mv, vbat_mv, samples);
     }
-    return pin_mv * DIVIDER_RATIO;
+    return vbat_mv;
 }
