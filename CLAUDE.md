@@ -61,8 +61,8 @@ idf.py menuconfig             # then: idf.py save-defconfig (sdkconfig.defaults 
 ## Code conventions
 
 - Firmware files live under `main/`, one purpose per file, named after it. Most are grouped in folders by concern
-  (`app/`, `board/`, `diag/`, `display/`, `panel/`, `screen/`, `zigbee/`, `util/`); `main.c`, `state_machine.c`,
-  `wake_reports.c`, `ha_input.c`, `persistent_store.c` and `data_model.c` sit at the top. File map and dependency rule:
+  (`app/`, `board/`, `diag/`, `display/`, `panel/`, `screen/`, `storage/`, `zigbee/`, `util/`); `main.c`,
+  `state_machine.c`, `wake_reports.c`, `ha_input.c` and `data_model.c` sit at the top. File map and dependency rule:
   [docs/firmware.md](docs/firmware.md#source-layout).
 - Each module's functions carry its file name as prefix (`inputs_`, `battery_`, `zigbee_`, ...).
 - Includes name the path from `main/` (`#include "zigbee/zigbee.h"`, also within a folder; `INCLUDE_DIRS` is

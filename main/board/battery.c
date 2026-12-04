@@ -4,7 +4,7 @@
 #include "board/battery.h"
 #include "board/battery_sense.h"
 #include "board/usb_sense.h"
-#include "persistent_store.h"
+#include "storage/persistent_store.h"
 
 static const char *TAG = "greenlight";
 

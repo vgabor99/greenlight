@@ -229,7 +229,7 @@ def check_source_layout():
 
 
 def check_nvs_keys():
-    code = dict(re.findall(r'#define\s+(STORE_KEY_\w+)\s+"([^"]+)"', read("main/persistent_store.h")))
+    code = dict(re.findall(r'#define\s+(STORE_KEY_\w+)\s+"([^"]+)"', read("main/storage/persistent_store.h")))
     keys = {v for k, v in code.items() if "RETIRED" not in k}
     sec = section("docs/firmware.md", "Persistent state")
     documented = set()

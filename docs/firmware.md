@@ -17,7 +17,7 @@ knows only the ones below it, so a different panel or a different screen design 
 | The transport to HA: decodes HA's writes into views, dataset entries and commits, sends the reports it is asked to | `zigbee/` | what the data means: the application state, the rules, the screens |
 | Behaviour: states, timeouts, sleep | `state_machine.c` | how the screens look, the panel |
 | Between the app and the transport: HA's writes in, checked, applied and acknowledged; the wake's reports out, and when each goes | `ha_input.c`, `wake_reports.c` | how the screens look, the panel |
-| The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `persistent_store.c` | the application |
+| The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `storage/` | the application |
 | Diagnostics: the console and the sample screens. They may use anything; nothing uses them | `diag/`, `SCREEN_DUMP` | |
 
 The includes point down:
@@ -45,7 +45,7 @@ flowchart TB
     reports --> board
     app --> board
     panel --> board
-    app --> store[persistent_store.c]
+    app --> store[storage/]
     sm --> store
     board --> store
     zigbee -. "callbacks at run time" .-> input
@@ -64,7 +64,6 @@ another screen design changes `screen/status_screen.c`.
 | `state_machine.c` | the states and timeouts ([behaviour.md](behaviour.md)) |
 | `ha_input.c` | HA's views and datasets: checked against the state, applied, acknowledged ([zigbee.md](zigbee.md#input-ha-to-device)) |
 | `wake_reports.c` | the wake's reports and when each goes out: after joining, in ACTIVE, the goodbye ([zigbee.md](zigbee.md#when-the-device-reports)) |
-| `persistent_store.c` | NVS keys and access ([Persistent state](#persistent-state)) |
 | `data_model.c` | dataset, view and line types and limits, the line format parser, what a view means |
 | `board/board.c` | pin map (`board.h`), RF switch |
 | `board/inputs.c` | PIR and pair button: polling, debounce, occupancy hold |
@@ -73,6 +72,7 @@ another screen design changes `screen/status_screen.c`.
 | `board/usb_sense.c` | USB sense on GPIO7 (the MTDO pad) |
 | `board/sleep.c` | deep sleep (or the simulated sleep) |
 | `board/wake_reason.c` | the wake cause, logged at boot |
+| `storage/persistent_store.c` | NVS keys and access ([Persistent state](#persistent-state)) |
 | `app/app_state.c` | the mutex-guarded application state (device state, wake failure, dataset, shown view, dataset sync), its snapshot |
 | `app/battery_policy.c` | the battery rules: low thresholds, the low-battery latch, the checks at boot and mid-wake, the charge curve ([behaviour.md](behaviour.md#low-battery)) |
 | `app/keep_awake.c` | how long the wake must go on besides the inputs: a deadline that HA's writes and the states extend ([behaviour.md](behaviour.md#timeouts)) |
@@ -122,8 +122,8 @@ after changing `menuconfig`. `sdkconfig.ci` holds CI-only overrides (currently e
 
 ## Persistent state
 
-A wake is a reset, so what must survive sleep is in NVS, namespace `greenlight` (`persistent_store.h`; the key
-strings address state on devices, never change them). The Zigbee stack keeps the network in the same partition.
+A wake is a reset, so what must survive sleep is in NVS, namespace `greenlight` (`storage/persistent_store.h`; the
+key strings address state on devices, never change them). The Zigbee stack keeps the network in the same partition.
 
 | Key | Content |
 |---|---|

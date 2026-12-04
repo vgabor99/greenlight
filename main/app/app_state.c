@@ -6,7 +6,7 @@
 #include "esp_log.h"
 #include "app/app_state.h"
 #include "app/view_freshness.h"
-#include "persistent_store.h"
+#include "storage/persistent_store.h"
 
 static const char *TAG = "greenlight";
 

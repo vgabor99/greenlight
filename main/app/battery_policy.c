@@ -5,7 +5,7 @@
 #include "esp_log.h"
 #include "app/battery_policy.h"
 #include "board/battery.h"
-#include "persistent_store.h"
+#include "storage/persistent_store.h"
 #include "util/elapsed_time.h"
 
 static const char *TAG = "greenlight";

@@ -1,7 +1,7 @@
 #include <string.h>
 #include "esp_log.h"
 #include "nvs_flash.h"
-#include "persistent_store.h"
+#include "storage/persistent_store.h"
 
 static const char *TAG = "greenlight";
 

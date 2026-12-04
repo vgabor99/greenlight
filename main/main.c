@@ -10,8 +10,8 @@
 #include "board/wake_reason.h"
 #include "diag/console.h"
 #include "diag/sample_screens.h"
-#include "persistent_store.h"
 #include "state_machine.h"
+#include "storage/persistent_store.h"
 
 void app_main(void)
 {
