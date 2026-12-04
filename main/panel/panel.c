@@ -14,6 +14,10 @@
 
 static const char *TAG = "greenlight";
 
+/* panel.h gives the size to the layers above without the driver's header: it must be the driver's. */
+_Static_assert(PANEL_WIDTH == EPAPER_WIDTH && PANEL_HEIGHT == EPAPER_HEIGHT && PANEL_FRAME_BYTES == EPAPER_FRAME_BYTES,
+               "the panel's frame is the driver's frame");
+
 #define PARTIALS_BETWEEN_CLEARS 50           /* partial refreshes between full clears, against ghosting */
 #define SLEEP_FRAME_MAGIC       0x5EEF4A3Eu  /* on_panel holds the frame the panel went to sleep with */
 

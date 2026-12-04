@@ -2,7 +2,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
-#include "panel/epaper.h"
+#include "panel/panel.h"
 #include "panel/frame_dump.h"
 
 /* One line per pixel row that is not all white, each item a run of bytes (1 = white) that are not 0xFF. Compact,
@@ -11,10 +11,10 @@
 void frame_dump_print(const uint8_t *frame, const char *label)
 {
     printf("FB begin %s\n", label);
-    for (int y = 0; y < EPAPER_HEIGHT; y++) {
-        const uint8_t *row = frame + y * EPAPER_ROW_BYTES;
+    for (int y = 0; y < PANEL_HEIGHT; y++) {
+        const uint8_t *row = frame + y * PANEL_ROW_BYTES;
         bool           row_started = false;
-        for (int i = 0; i < EPAPER_ROW_BYTES; i++) {
+        for (int i = 0; i < PANEL_ROW_BYTES; i++) {
             if (row[i] == 0xFF) {
                 continue;
             }
@@ -23,7 +23,7 @@ void frame_dump_print(const uint8_t *frame, const char *label)
                 row_started = true;
             }
             printf(" %d:", i);
-            for (; i < EPAPER_ROW_BYTES && row[i] != 0xFF; i++) {
+            for (; i < PANEL_ROW_BYTES && row[i] != 0xFF; i++) {
                 printf("%02X", row[i]);
             }
         }
