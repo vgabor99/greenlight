@@ -4,7 +4,8 @@
 #include "esp_err.h"
 
 /* Driver for the Waveshare 4.2" e-paper module (400x300, SSD1683 controller). Frames are 1-bit,
- * EPAPER_ROW_BYTES * EPAPER_HEIGHT bytes, rows MSB first, 1 = white, 0 = black. */
+ * EPAPER_ROW_BYTES * EPAPER_HEIGHT bytes, rows MSB first, 1 = white, 0 = black. Errors (BUSY timeout, SPI) are
+ * returned; after an SPI error every call fails until the next epaper_init(). */
 #define EPAPER_WIDTH     400
 #define EPAPER_HEIGHT    300
 #define EPAPER_ROW_BYTES   (EPAPER_WIDTH / 8)
@@ -21,7 +22,7 @@ esp_err_t epaper_clear(void);
 esp_err_t epaper_refresh_partial(const uint8_t *frame);
 
 /* Tell the controller that the panel shows this frame: writes both RAMs, no update (~60 ms of SPI). */
-void epaper_load_frame(const uint8_t *frame);
+esp_err_t epaper_load_frame(const uint8_t *frame);
 
 /* The BUSY line: 1 while the controller works (for the log). */
 int epaper_busy_level(void);

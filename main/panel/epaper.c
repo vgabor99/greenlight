@@ -50,8 +50,14 @@ static const char *TAG = "epd";
 #define Y_LAST     (EPAPER_HEIGHT - 1)
 #endif
 
+#define SPI_CHUNK_BYTES 4000  /* longest SPI transfer (the bus allows 4096) */
+#define FILL_BYTES      1000  /* send_fill() sends constant bytes from a buffer this long */
+
 static spi_device_handle_t spi;
-static uint8_t             old_ram[EPAPER_FRAME_BYTES];
+
+/* The first SPI or set-up error since epaper_init(). From then on no transfer is tried, and every public function
+ * returns it: like a BUSY timeout, the failure is reported to panel.c, never recovered from (no abort and restart). */
+static esp_err_t spi_error;
 
 /* The panel's signal pins: epaper_power_off() drives and holds them low. */
 static const int signal_pins[] = {EPAPER_PIN_SCK, EPAPER_PIN_MOSI, EPAPER_PIN_CS, EPAPER_PIN_DC, EPAPER_PIN_RST};
@@ -59,21 +65,49 @@ static const int signal_pins[] = {EPAPER_PIN_SCK, EPAPER_PIN_MOSI, EPAPER_PIN_CS
 
 /* ---- SPI ---- */
 
+/* Keep the first error (and log it); true while there is none. */
+static bool record(esp_err_t err, const char *what)
+{
+    if (err != ESP_OK && spi_error == ESP_OK) {
+        ESP_LOGE(TAG, "%s failed (%s)", what, esp_err_to_name(err));
+        spi_error = err;
+    }
+    return spi_error == ESP_OK;
+}
+
+static void transmit(const uint8_t *data, size_t length)
+{
+    if (spi_error == ESP_OK) {
+        spi_transaction_t transaction = {.length = length * 8, .tx_buffer = data};
+        record(spi_device_polling_transmit(spi, &transaction), "SPI transfer");
+    }
+}
+
 static void send_command(uint8_t command)
 {
     gpio_set_level(EPAPER_PIN_DC, 0);
-    spi_transaction_t transaction = {.length = 8, .tx_buffer = &command};
-    ESP_ERROR_CHECK(spi_device_polling_transmit(spi, &transaction));
+    transmit(&command, 1);
 }
 
 static void send_data(const uint8_t *data, size_t length)
 {
     gpio_set_level(EPAPER_PIN_DC, 1);
     while (length) {
-        size_t            chunk = length > 4000 ? 4000 : length;
-        spi_transaction_t transaction = {.length = chunk * 8, .tx_buffer = data};
-        ESP_ERROR_CHECK(spi_device_polling_transmit(spi, &transaction));
+        size_t chunk = length > SPI_CHUNK_BYTES ? SPI_CHUNK_BYTES : length;
+        transmit(data, chunk);
         data += chunk;
+        length -= chunk;
+    }
+}
+
+/* `length` data bytes, all `byte`. */
+static void send_fill(uint8_t byte, size_t length)
+{
+    static uint8_t fill[FILL_BYTES];  /* static: too large for the stack */
+    memset(fill, byte, sizeof(fill));
+    while (length) {
+        size_t chunk = length > sizeof(fill) ? sizeof(fill) : length;
+        send_data(fill, chunk);
         length -= chunk;
     }
 }
@@ -84,9 +118,12 @@ static void send_command_with_data(uint8_t command, const uint8_t *data, size_t 
     send_data(data, length);
 }
 
-/* SSD1683: BUSY is high while the controller is working. */
+/* SSD1683: BUSY is high while the controller is working. Returns an earlier SPI error at once. */
 static esp_err_t wait_while_busy(void)
 {
+    if (spi_error != ESP_OK) {
+        return spi_error;
+    }
     vTaskDelay(pdMS_TO_TICKS(5));  /* give BUSY time to rise after the command */
     for (int i = 0; i < 1000; i++) {  /* ~10 s */
         if (!gpio_get_level(EPAPER_PIN_BUSY)) {
@@ -98,7 +135,8 @@ static esp_err_t wait_while_busy(void)
     return ESP_ERR_TIMEOUT;
 }
 
-static void init_pins_and_spi(void)
+/* False on the first error (recorded). */
+static bool init_pins_and_spi(void)
 {
     /* epaper_power_off() holds the pins low; the hold survives a reset and would block the SPI signals. */
     for (size_t i = 0; i < SIGNAL_PIN_COUNT; i++) {
@@ -108,9 +146,10 @@ static void init_pins_and_spi(void)
         .pin_bit_mask = (1ULL << EPAPER_PIN_DC) | (1ULL << EPAPER_PIN_RST),
         .mode         = GPIO_MODE_OUTPUT,
     };
-    ESP_ERROR_CHECK(gpio_config(&outputs));
     gpio_config_t busy_input = {.pin_bit_mask = 1ULL << EPAPER_PIN_BUSY, .mode = GPIO_MODE_INPUT};
-    ESP_ERROR_CHECK(gpio_config(&busy_input));
+    if (!record(gpio_config(&outputs), "panel pin set-up") || !record(gpio_config(&busy_input), "BUSY pin set-up")) {
+        return false;
+    }
 
     spi_bus_config_t bus = {
         .mosi_io_num     = EPAPER_PIN_MOSI,
@@ -120,14 +159,16 @@ static void init_pins_and_spi(void)
         .quadhd_io_num   = -1,
         .max_transfer_sz = 4096,
     };
-    ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
+    if (!record(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO), "SPI bus set-up")) {
+        return false;
+    }
     spi_device_interface_config_t device = {
         .clock_speed_hz = 4 * 1000 * 1000,
         .mode           = 0,
         .spics_io_num   = EPAPER_PIN_CS,
         .queue_size     = 1,
     };
-    ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &device, &spi));
+    return record(spi_bus_add_device(SPI2_HOST, &device, &spi), "SPI device set-up");
 }
 
 static void hardware_reset(void)
@@ -144,7 +185,10 @@ static void hardware_reset(void)
 
 esp_err_t epaper_init(void)
 {
-    init_pins_and_spi();
+    spi_error = ESP_OK;
+    if (!init_pins_and_spi()) {
+        return spi_error;
+    }
     hardware_reset();
     esp_err_t err = wait_while_busy();
     if (err != ESP_OK) {
@@ -181,20 +225,17 @@ static esp_err_t run_update(uint8_t mode)
     return wait_while_busy();
 }
 
-/* One strong mode-2 pass towards `image`. Mode 2 only drives pixels where new (0x24) != old (0x26), and
- * the controller scrambles its buffers after each update, so both are rewritten every pass with
- * old = inverse of new, which makes every pixel get driven. */
-static esp_err_t drive_pass(const uint8_t *image)
+/* One strong mode-2 pass to white. Mode 2 only drives pixels where new (0x24) != old (0x26), and the controller
+ * scrambles its buffers after each update, so both are rewritten every pass with old = inverse of new (all white,
+ * all black), which makes every pixel get driven. */
+static esp_err_t drive_pass(void)
 {
-    for (size_t i = 0; i < sizeof(old_ram); i++) {
-        old_ram[i] = ~image[i];
-    }
     reset_ram_cursor();
     send_command(CMD_WRITE_RAM_NEW);
-    send_data(image, sizeof(old_ram));
+    send_fill(0xFF, EPAPER_FRAME_BYTES);
     reset_ram_cursor();
     send_command(CMD_WRITE_RAM_OLD);
-    send_data(old_ram, sizeof(old_ram));
+    send_fill(0x00, EPAPER_FRAME_BYTES);
     return run_update(UPDATE_PARTIAL);
 }
 
@@ -206,10 +247,8 @@ esp_err_t epaper_clear(void)
     send_command_with_data(CMD_DISPLAY_UPDATE_CONTROL_1, (uint8_t[]){0x40, 0x00}, 2);  /* as in init */
     send_command_with_data(CMD_BORDER_WAVEFORM, (uint8_t[]){0x05}, 1);
 
-    static uint8_t white[EPAPER_FRAME_BYTES];
-    memset(white, 0xFF, sizeof(white));
     for (int i = 0; i < WHITE_PASSES; i++) {
-        esp_err_t err = drive_pass(white);
+        esp_err_t err = drive_pass();
         if (err != ESP_OK) {
             return err;
         }
@@ -235,7 +274,7 @@ esp_err_t epaper_refresh_partial(const uint8_t *frame)
 
 /* Both RAMs get the frame, with no update: nothing changes on the panel. The controller then takes the frame as the
  * image on the panel, and the next partial refresh drives only the pixels that differ from it. */
-void epaper_load_frame(const uint8_t *frame)
+esp_err_t epaper_load_frame(const uint8_t *frame)
 {
     reset_ram_cursor();
     send_command(CMD_WRITE_RAM_NEW);
@@ -243,6 +282,7 @@ void epaper_load_frame(const uint8_t *frame)
     reset_ram_cursor();
     send_command(CMD_WRITE_RAM_OLD);
     send_data(frame, EPAPER_FRAME_BYTES);
+    return spi_error;
 }
 
 int epaper_busy_level(void)
@@ -259,7 +299,8 @@ static void enter_deep_sleep(void)
 }
 
 /* Release the SPI bus and drive every signal low, so nothing feeds the panel through its input pins while the
- * supply goes away. The pins stay low through ESP32 deep sleep. */
+ * supply goes away. The pins stay low through ESP32 deep sleep. After an SPI error the controller may still be
+ * awake; the pins go low all the same. */
 void epaper_power_off(void)
 {
     enter_deep_sleep();

@@ -62,11 +62,11 @@ esp_err_t panel_power_on(void)
     }
     int        busy_before = epaper_busy_level();
     TickType_t start = xTaskGetTickCount();
-    epaper_load_frame(on_panel.frame);
-    frame_known = true;
-    ESP_LOGI(TAG, "panel: load (sleep frame) %lu ms, busy before %d, partials %d", (unsigned long)elapsed_ms(start),
-             busy_before, on_panel.partials_since_clear);
-    return ESP_OK;
+    err = epaper_load_frame(on_panel.frame);
+    frame_known = err == ESP_OK;
+    ESP_LOGI(TAG, "panel: load (sleep frame) %lu ms, busy before %d, partials %d%s", (unsigned long)elapsed_ms(start),
+             busy_before, on_panel.partials_since_clear, err == ESP_OK ? "" : ", FAILED");
+    return err;
 }
 
 esp_err_t panel_clear(const char *reason)

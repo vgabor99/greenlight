@@ -216,6 +216,7 @@ How the voltage and USB power are read, and the console's overrides for bench te
 | Zigbee stack does not start | After `STACK_START_TIMEOUT_MS` the device shuts down with the *Unknown error* screen. |
 | Pairing fails | Back to UNPAIRED with the *Unpaired* screen; still factory new. |
 | Frame counter | Must persist across deep sleep or the parent rejects the device. The SDK persists it (to verify, [roadmap.md](roadmap.md#remaining-checks)). |
+| Panel SPI error | Logged (`SPI transfer failed`, tag `epd`) and returned like a BUSY timeout (`panel: ... FAILED`), with no restart. The panel's later commands in this wake fail at once; the next wake's `epaper_init()` sets SPI up again. No recovery, as for the BUSY hang. |
 | NVS write fails | Logged (`NVS: writing "<key>" failed`), never a restart. A view or dataset that could not be stored is not acknowledged, so HA sends it again; a dataset is taken only once it is stored. |
 | Cold boot (battery change) | Dataset and view are in NVS and survive; the next wake is a normal wake. |
 | Battery low | *Battery dead* screen, `battery_low` reported when joined; once Z2M confirms it, LOW_BATTERY until USB power, else the next wake reports again. |
