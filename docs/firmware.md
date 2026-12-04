@@ -10,7 +10,7 @@ knows only the ones below it, so a different panel or a different screen design 
 | Concern | Where | Knows nothing of |
 |---|---|---|
 | The data HA and the device share ([data-model.md](data-model.md)): dataset, view, line format, and the rule for what a view means | `data_model.c` | Zigbee, the screens, the panel |
-| The application state, and from it alone what should be on the screen: which screen, the shown lines, stale or not; no sizes, texts or icons (`app/screen_content.c`: the decision, not the drawing, so it is here and not in `screen/`). Applies what HA sends and says how to answer it | `app/` | the screens, the panel |
+| The application state, and from it alone what should be on the screen: which screen, the shown lines, stale or not; no sizes, texts or icons (`app/screen_content.c`: the decision, not the drawing, so it is here and not in `screen/`). Applies what HA sends and says how to answer it | `app/` | Zigbee, the screens, the panel |
 | The UI: lays the screen out and draws it into a framebuffer of the panel's size | `screen/` | the state machine, Zigbee, the panel driver |
 | The output device: the panel driver and its refresh policy | `panel/` | what a frame shows |
 | Keeping the panel showing the state: snapshot, draw, send, and when to redraw | `display/` | how a screen looks |
@@ -19,12 +19,38 @@ knows only the ones below it, so a different panel or a different screen design 
 | The board and storage: pins, inputs, battery, sleep, NVS | `board/`, `persistent_store.c` | the application |
 | Diagnostics: the console and the sample screens. They may use anything; nothing uses them | `diag/`, `SCREEN_DUMP` | |
 
-Dependencies point down: `state_machine.c` -> `display/` -> `screen/` -> `panel/` -> `board/`. The state machine,
-`display/` and `screen/` read `app/`. `app/` in turn uses `data_model.c` and `persistent_store.c`, and nothing in
-`zigbee/`. `zigbee/` calls back into `app/ha_input.c` only through the callbacks the state machine hands it, and
-sends the answer each callback returns. So another 1-bit panel changes `panel/` (the size follows), the layout constants in
-`screen/status_screen.c` and the bitmaps; another screen design changes `screen/status_screen.c`. `diag/` is outside
-this order.
+The includes point down:
+
+```mermaid
+flowchart TB
+    sm[state_machine.c] --> reports[wake_reports.c]
+    sm --> display[display/]
+    display --> screen[screen/]
+    display --> panel[panel/]
+    screen -- "the panel's size" --> panel
+    sm --> zigbee[zigbee/]
+    reports --> zigbee
+    sm --> app[app/]
+    reports --> app
+    display --> app
+    screen --> app
+    app --> model[data_model.c]
+    screen --> model
+    zigbee --> model
+    sm --> board[board/]
+    reports --> board
+    app --> board
+    panel --> board
+    app --> store[persistent_store.c]
+    board --> store
+    zigbee -. "callbacks at run time" .-> app
+```
+
+Left out: `main.c`, which sets the parts up and starts the state machine; `util/`, which any file may use; and
+`diag/`, which may use anything and which nothing uses. The dashed arrow is the only call upwards: `zigbee/` calls
+`app/ha_input.c` through the callbacks the state machine hands it, and sends the answer each one returns. So another
+1-bit panel changes `panel/` (the size follows), the layout constants in `screen/status_screen.c` and the bitmaps;
+another screen design changes `screen/status_screen.c`.
 
 | Path | Purpose |
 |---|---|
