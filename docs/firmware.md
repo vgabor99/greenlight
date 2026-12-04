@@ -24,23 +24,18 @@ The includes point down:
 
 ```mermaid
 flowchart TB
-    subgraph reports_dir[reports/]
-        wake_reports[wake_reports.c]
-        answer_reports[answer_reports.c]
-    end
-    sm[state_machine.c] --> wake_reports
+    sm[state_machine.c] --> reports[reports/]
     sm --> display[display/]
     display --> screen[screen/]
     display --> panel[panel/]
     screen -- "the panel's size" --> panel
     sm --> zigbee[zigbee/]
     sm --> input[ha_input.c]
-    input --> answer_reports
+    input --> reports
     input --> zigbee
-    wake_reports --> zigbee
-    answer_reports --> zigbee
+    reports --> zigbee
     sm --> app[app/]
-    wake_reports --> app
+    reports --> app
     input --> app
     display --> app
     screen --> app
@@ -48,7 +43,7 @@ flowchart TB
     screen --> model
     zigbee --> model
     sm --> board[board/]
-    wake_reports --> board
+    reports --> board
     app --> board
     panel --> board
     app --> store[storage/]
