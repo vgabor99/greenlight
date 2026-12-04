@@ -83,8 +83,8 @@ void zigbee_reports_on_default_response(const ezb_zcl_cmd_default_rsp_message_t 
 {
     ESP_LOGI(TAG, "default response: cluster 0x%04x cmd 0x%02x status 0x%02x", response->info.cluster_id,
              response->in.rsp_to_cmd, response->in.status_code);
-    if (response->in.rsp_to_cmd != EZB_ZCL_CMD_REPORT_ATTRIBUTES) {
-        return;
+    if (response->in.rsp_to_cmd != EZB_ZCL_CMD_REPORT_ATTRIBUTES || response->in.status_code != EZB_ZCL_STATUS_SUCCESS) {
+        return;  /* an error status does not confirm: the report is sent again */
     }
     if (response->info.cluster_id == EZB_ZCL_CLUSTER_ID_POWER_CONFIG) {
         xEventGroupSetBits(zigbee_context.events, EVENT_BATTERY_LOW);

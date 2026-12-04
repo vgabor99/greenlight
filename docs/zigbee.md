@@ -78,7 +78,8 @@ There is nothing periodic while asleep.
   default response and is resent every second until confirmed, for up to `BATTERY_REPORT_TIMEOUT_MS`
   (`zigbee_report_battery_low()`; [behaviour.md](behaviour.md#low-battery)). Then comes the goodbye:
   `occupancy` = 0 and `awake` = false. They also ask for a default response, and the unconfirmed one is resent
-  every second, for up to `GOODBYE_TIMEOUT_MS` (`zigbee_report_goodbye()`). No other report asks for one.
+  every second, for up to `GOODBYE_TIMEOUT_MS` (`zigbee_report_goodbye()`). No other report asks for one. Only a
+  default response with status success confirms a report.
 
 **Why a counter triggers the push, not `awake`.** `awake = false` is sent just before the radio goes off and
 can be lost. Then Z2M keeps `awake = true` cached, the next wake's `true` is no change in HA, and a trigger on
