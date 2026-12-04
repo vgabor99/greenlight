@@ -54,10 +54,15 @@ esp_err_t zigbee_device_register(void);
 void zigbee_display_input_init(void);
 void zigbee_display_input_register_handlers(uint8_t endpoint);
 
+/* ZCL batteryPercentageRemaining: half percents (200 = 100 %) */
+static inline uint8_t zigbee_half_percent(uint16_t charge_permille)
+{
+    return charge_permille / 5;
+}
+
 /* zigbee_reports.c */
 void    zigbee_set_attribute(uint16_t cluster, uint16_t attribute, void *value);  /* lock held */
 void    zigbee_send_report(uint16_t cluster, uint16_t attribute, bool ask_for_response);  /* lock held */
-uint8_t zigbee_battery_half_percent(uint16_t mv);  /* ZCL batteryPercentageRemaining */
 void    zigbee_reports_on_default_response(const ezb_zcl_cmd_default_rsp_message_t *response);  /* a report confirmed */
 
 /* zigbee.c: the stack's ZCL core actions (attribute writes; default responses go to zigbee_reports.c) */

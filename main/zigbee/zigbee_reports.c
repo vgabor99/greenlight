@@ -53,37 +53,16 @@ static void set_and_report(uint16_t cluster, uint16_t attribute, void *value)
     zigbee_send_report(cluster, attribute, false);
 }
 
-/* LiPo charge in half percents (ZCL batteryPercentageRemaining, 200 = 100 %), interpolated in a rough open-circuit
- * voltage curve. 100 % is what this device reads on a full cell (docs/zigbee.md#battery). */
-uint8_t zigbee_battery_half_percent(uint16_t mv)
-{
-    static const struct {
-        uint16_t mv;
-        uint8_t  percent;
-    } curve[] = {
-        {3300, 0}, {3500, 5}, {3600, 12}, {3700, 30}, {3800, 50}, {4000, 80}, {4100, 100},
-    };
-    const int points = sizeof(curve) / sizeof(curve[0]);
-    if (mv <= curve[0].mv) {
-        return 0;
-    }
-    for (int i = 1; i < points; i++) {
-        if (mv < curve[i].mv) {
-            uint32_t half_percent = curve[i - 1].percent * 2 + (uint32_t)(curve[i].percent - curve[i - 1].percent) * 2 *
-                                                               (mv - curve[i - 1].mv) / (curve[i].mv - curve[i - 1].mv);
-            return (uint8_t)half_percent;
-        }
-    }
-    return 200;
-}
-
 /* Only the goodbye reports and the low-battery alarm ask for a default response: it confirms them, which ends
  * their resending (zigbee_report_goodbye(), zigbee_report_battery_low()). */
 void zigbee_reports_on_default_response(const ezb_zcl_cmd_default_rsp_message_t *response)
 {
     ESP_LOGI(TAG, "default response: cluster 0x%04x cmd 0x%02x status 0x%02x", response->info.cluster_id,
              response->in.rsp_to_cmd, response->in.status_code);
-    if (response->in.rsp_to_cmd != EZB_ZCL_CMD_REPORT_ATTRIBUTES || response->in.status_code != EZB_ZCL_STATUS_SUCCESS) {
+    if (response->in.rsp_to_cmd != EZB_ZCL_CMD_REPORT_ATTRIBUTES) {
+        return;
+    }
+    if (response->in.status_code != EZB_ZCL_STATUS_SUCCESS) {
         return;  /* an error status does not confirm: the report is sent again */
     }
     if (response->info.cluster_id == EZB_ZCL_CLUSTER_ID_POWER_CONFIG) {
@@ -136,9 +115,9 @@ void zigbee_report_occupancy(bool occupied)
 }
 
 /* confirm: batteryAlarmState asks for a default response (only the low-battery farewell does) */
-static void send_battery_reports(uint16_t mv, bool low, bool confirm)
+static void send_battery_reports(uint16_t mv, uint16_t charge_permille, bool low, bool confirm)
 {
-    uint8_t  voltage_100mv = mv / 100, half_percent = zigbee_battery_half_percent(mv);
+    uint8_t  voltage_100mv = mv / 100, half_percent = zigbee_half_percent(charge_permille);
     uint32_t alarm_state = low ? BATTERY_ALARM_LOW : 0;
     esp_zigbee_lock_acquire(portMAX_DELAY);
     /* BatteryVoltage (0x0020) is set but not reported: the stack answers "not found" for it. A read gets it. */
@@ -151,19 +130,19 @@ static void send_battery_reports(uint16_t mv, bool low, bool confirm)
     esp_zigbee_lock_release();
 }
 
-void zigbee_report_battery(uint16_t mv, bool low)
+void zigbee_report_battery(uint16_t mv, uint16_t charge_permille, bool low)
 {
-    send_battery_reports(mv, low, false);
+    send_battery_reports(mv, charge_permille, low, false);
 }
 
-bool zigbee_report_battery_low(uint16_t mv, uint32_t timeout_ms)
+bool zigbee_report_battery_low(uint16_t mv, uint16_t charge_permille, uint32_t timeout_ms)
 {
     TickType_t start = xTaskGetTickCount();
     bool       confirmed = false;
     int        sends = 0;
     xEventGroupClearBits(zigbee_context.events, EVENT_BATTERY_LOW);
     while (!confirmed && elapsed_ms(start) < timeout_ms) {
-        send_battery_reports(mv, true, true);
+        send_battery_reports(mv, charge_permille, true, true);
         sends++;
         confirmed = xEventGroupWaitBits(zigbee_context.events, EVENT_BATTERY_LOW, pdFALSE, pdTRUE,
                                         pdMS_TO_TICKS(GOODBYE_RETRY_MS)) & EVENT_BATTERY_LOW;

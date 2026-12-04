@@ -77,7 +77,7 @@ static ezb_zcl_cluster_desc_t create_power_config_cluster(void)
     };
     ezb_zcl_cluster_desc_t power = ezb_zcl_power_config_create_cluster_desc(&config, EZB_ZCL_CLUSTER_SERVER);
     uint16_t mv = zigbee_context.initial.battery_mv;
-    uint8_t  voltage_100mv = mv / 100, half_percent = zigbee_battery_half_percent(mv);
+    uint8_t  voltage_100mv = mv / 100, half_percent = zigbee_half_percent(zigbee_context.initial.battery_charge_permille);
     uint8_t  size = EZB_ZCL_POWER_CONFIG_BATTERY_SIZE_OTHER, quantity = 1, rated_voltage_100mv = 37;
     uint16_t capacity_10mah = 100;  /* 1000 mAh */
     uint32_t alarm_state = 0;

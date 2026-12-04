@@ -10,15 +10,13 @@ static const char *TAG = "greenlight";
 
 /* The voltage is measured at boot (at rest, before the radio and the panel start) and again at each mid-wake
  * check (battery_measure()); USB power is read from the USB sense pin. The console can override both (bench tests
- * with the USB cable in); the overrides are kept in NVS. The latch makes the exit
- * threshold apply (hysteresis). USB power overrides a low battery: the device then runs from USB. */
+ * with the USB cable in); the overrides are kept in NVS. */
 static volatile uint16_t measured_mv;
 static volatile uint16_t simulated_mv;  /* 0: the measured voltage applies */
 static volatile battery_usb_override_t usb_override;
-static volatile bool     low_latched;
 static volatile uint32_t simulation_changes;  /* announced by the console */
 
-static void log_status(void)
+void battery_log_status(bool low_latched)
 {
     static const char *const usb_source[] = {"sensed", "override", "override"};
     ESP_LOGI(TAG, "battery: %u mV (%s), usb %d (%s; sense %d), latched %d", battery_voltage_mv(),
@@ -37,8 +35,6 @@ void battery_init(void)
     }
     uint8_t usb = persistent_store_get_u8(STORE_KEY_SIMULATED_USB);
     usb_override = usb > BATTERY_USB_OFF ? BATTERY_USB_SENSED : (battery_usb_override_t)usb;
-    low_latched         = persistent_store_get_u8(STORE_KEY_LOW_BATTERY);
-    log_status();
 }
 
 void battery_measure(void)
@@ -60,22 +56,6 @@ bool battery_on_usb_power(void)
     }
 }
 
-bool battery_is_low(void)
-{
-    return !battery_on_usb_power() && battery_voltage_mv() < (low_latched ? BATTERY_LOW_EXIT_MV : BATTERY_LOW_ENTER_MV);
-}
-
-bool battery_low_latched(void)
-{
-    return low_latched;
-}
-
-void battery_set_low_latched(bool latched)
-{
-    low_latched = latched;
-    persistent_store_set_u8(STORE_KEY_LOW_BATTERY, latched);
-}
-
 void battery_simulate_voltage(uint16_t mv)
 {
     simulated_mv = mv;
@@ -90,7 +70,6 @@ void battery_simulate_usb_power(battery_usb_override_t usb)
 
 void battery_announce_simulation(void)
 {
-    log_status();
     simulation_changes++;
 }
 

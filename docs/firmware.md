@@ -34,12 +34,13 @@ this order.
 | `data_model.c` | dataset, view and line types and limits, the line format parser, what a view means |
 | `board/board.c` | pin map (`board.h`), RF switch |
 | `board/inputs.c` | PIR and pair button: polling, debounce, occupancy hold |
-| `board/battery.c` | battery voltage and USB power (measured, or the console's overrides), low-battery latch |
+| `board/battery.c` | battery voltage and USB power (measured, or the console's overrides) |
 | `board/battery_sense.c` | battery measurement on D2 (ADC) |
 | `board/usb_sense.c` | USB sense on GPIO7 (the MTDO pad) |
 | `board/sleep.c` | deep sleep (or the simulated sleep) |
 | `board/wake_reason.c` | the wake cause, logged at boot |
 | `app/app_state.c` | the mutex-guarded application state (device state, wake failure, dataset, shown view, dataset sync), its snapshot |
+| `app/battery_policy.c` | the battery rules: low thresholds, the low-battery latch, the checks at boot and mid-wake, the charge curve ([behaviour.md](behaviour.md#low-battery)) |
 | `app/ha_input.c` | HA's views and datasets: checked against the state and applied; returns the acknowledgement ([zigbee.md](zigbee.md#input-ha-to-device)) |
 | `app/keep_awake.c` | how long the wake must go on besides the inputs: a deadline that HA's writes and the states extend ([behaviour.md](behaviour.md#timeouts)) |
 | `app/screen_content.c` | what should be on the screen for a state (`screen_content_of()`) |

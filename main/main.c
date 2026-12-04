@@ -2,6 +2,7 @@
  * Home Assistant over Zigbee. See docs/README.md. app_main() sets up the parts in order, then runs the state machine. */
 
 #include "app/app_state.h"
+#include "app/battery_policy.h"
 #include "app/view_freshness.h"
 #include "board/battery.h"
 #include "board/board.h"
@@ -18,6 +19,7 @@ void app_main(void)
     app_state_init();
     persistent_store_open();
     battery_init();
+    battery_policy_init();
     console_init();
     wake_reason_init();
     view_freshness_init();

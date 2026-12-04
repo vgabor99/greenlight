@@ -5,6 +5,7 @@
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
 #include "esp_log.h"
+#include "app/battery_policy.h"
 #include "board/battery.h"
 #include "board/battery_sense.h"
 #include "diag/console.h"
@@ -36,6 +37,7 @@ static void handle_command(const char *line)
         ESP_LOGW(TAG, "console: unknown command (bat <mV>|0, usb 0|1|auto, vbat)");
         return;
     }
+    battery_policy_log_status();
     battery_announce_simulation();
 }
 

@@ -1,7 +1,8 @@
 # Device behaviour
 
 How the device reacts to its inputs: states, timeouts, sleep, pairing, low battery and failures. The code is
-`main/state_machine.c` (states, timeouts) with `main/board/` (inputs, sleep, battery).
+`main/state_machine.c` (states, timeouts) with `main/app/battery_policy.c` (the low-battery rules) and `main/board/`
+(inputs, sleep, battery measurement).
 
 ## Inputs
 

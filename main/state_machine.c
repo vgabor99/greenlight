@@ -3,6 +3,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
+#include "app/battery_policy.h"
 #include "board/battery.h"
 #include "board/inputs.h"
 #include "board/sleep.h"
@@ -29,7 +30,6 @@ static const char *TAG = "greenlight";
 #define WAKE_REPORTS_DELAY_MS  2000    /* after a rejoin: the reports that follow the wake counter (docs/zigbee.md#when-the-device-reports) */
 #define VIEW_WAIT_MS           45000   /* ACTIVE: stay awake this long for the wake's view, so HA's resend can land (docs/behaviour.md#timeouts) */
 #define GOODBYE_TIMEOUT_MS     5000    /* SHUTDOWN: wait this long for Z2M to confirm occupancy 0 and awake false */
-#define BATTERY_CHECK_MS       1000    /* mid-wake battery check period */
 #define BATTERY_REPORT_TIMEOUT_MS 10000 /* SHUTDOWN: resend the low-battery report this long until Z2M confirms it */
 #define STATE_LOOP_MS          20      /* how often a state loop checks the inputs and redraws (display_wait_ms()) */
 #define PAIRING_POLL_MS        100     /* PAIRING: how often it checks whether the join succeeded */
@@ -41,22 +41,22 @@ static uint32_t   reported_simulation_changes;  /* battery_simulation_changes() 
 
 /* ---- Checks shared by the states ---- */
 
-/* Mid-wake battery check, at most every BATTERY_CHECK_MS: true when the wake must end in LOW_BATTERY (the caller
- * goes to SHUTDOWN, which draws the battery screen). */
+/* The mid-wake battery check: true when the wake must end in LOW_BATTERY (the caller goes to SHUTDOWN, which draws
+ * the battery screen). */
 static bool battery_ran_low(void)
 {
-    static TickType_t last_check;
-    if (elapsed_ms(last_check) < BATTERY_CHECK_MS) {
+    if (!battery_policy_ran_low()) {
         return false;
     }
-    last_check = xTaskGetTickCount();
-    battery_measure();
-    if (!battery_is_low()) {
-        return false;
-    }
-    ESP_LOGW(TAG, "battery low (%u mV): shutting down", battery_voltage_mv());
     app_state_set_failure(FAILURE_LOW_BATTERY);
     return true;
+}
+
+/* The battery as reported: voltage, charge and whether it is low. */
+static void report_battery(void)
+{
+    uint16_t mv = battery_voltage_mv();
+    zigbee_report_battery(mv, battery_policy_charge_permille(mv), battery_policy_is_low());
 }
 
 /* The long press that starts pairing (UNPAIRED) or clears the network (REJOIN, ACTIVE). A button still held from
@@ -84,7 +84,7 @@ static void report_wake_state(void)
     zigbee_report_dataset_hash(app_state_dataset_hash());
     zigbee_report_shown_view_id(app_state_shown_view_id());
     zigbee_report_awake(true);
-    zigbee_report_battery(battery_voltage_mv(), battery_is_low());
+    report_battery();
     zigbee_report_occupancy(inputs_occupied());
 }
 
@@ -102,24 +102,6 @@ static uint32_t next_wake_number(void)
     return number;
 }
 
-/* The battery first, before the radio, the panel and any NVS write (docs/behaviour.md#low-battery). STATE_BOOT to go on booting,
- * else the state to go to. */
-static device_state_t check_battery_at_boot(void)
-{
-    if (battery_low_latched()) {
-        if (battery_is_low()) {
-            ESP_LOGW(TAG, "boot: battery still low (%u mV)", battery_voltage_mv());
-            return STATE_LOW_BATTERY;  /* the panel still shows the battery screen */
-        }
-        ESP_LOGI(TAG, "boot: battery recovered (%u mV%s)", battery_voltage_mv(), battery_on_usb_power() ? ", USB" : "");
-        battery_set_low_latched(false);
-    } else if (battery_is_low()) {
-        /* Not latched yet: boot on, so the first mid-wake check ends the wake with the battery_low report */
-        ESP_LOGW(TAG, "boot: battery low (%u mV): reporting it, then shutting down", battery_voltage_mv());
-    }
-    return STATE_BOOT;
-}
-
 /* Start the Zigbee stack with the stored state. It starts up in the background: zigbee_wait_started() waits for it. */
 static void start_stack(void)
 {
@@ -130,10 +112,11 @@ static void start_stack(void)
         .on_dataset_commit = ha_input_on_dataset_commit,
     };
     zigbee_initial_values_t initial = {
-        .wake_count    = wake_number,
-        .shown_view_id = app_state_shown_view_id(),
-        .dataset_hash  = app_state_dataset_hash(),
-        .battery_mv    = battery_voltage_mv(),
+        .wake_count              = wake_number,
+        .shown_view_id           = app_state_shown_view_id(),
+        .dataset_hash            = app_state_dataset_hash(),
+        .battery_mv              = battery_voltage_mv(),
+        .battery_charge_permille = battery_policy_charge_permille(battery_voltage_mv()),
     };
     zigbee_start(&callbacks, &initial);
 }
@@ -154,9 +137,9 @@ static bool start_panel(void)
 
 static device_state_t run_boot(void)
 {
-    device_state_t battery_verdict = check_battery_at_boot();
-    if (battery_verdict != STATE_BOOT) {
-        return battery_verdict;
+    /* The battery first, before the radio, the panel and any NVS write (docs/behaviour.md#low-battery) */
+    if (battery_policy_stays_low_at_boot()) {
+        return STATE_LOW_BATTERY;
     }
 
     bool pair_on_boot = persistent_store_get_u8(STORE_KEY_PAIR_ON_BOOT);
@@ -257,7 +240,7 @@ static device_state_t run_rejoin(void)
     ESP_LOGW(TAG, "rejoin failed");
     battery_measure();
     /* Not latched: the next wake tries again. */
-    app_state_set_failure(battery_is_low() ? FAILURE_LOW_BATTERY : FAILURE_JOIN_FAILED);
+    app_state_set_failure(battery_policy_is_low() ? FAILURE_LOW_BATTERY : FAILURE_JOIN_FAILED);
     return STATE_SHUTDOWN;
 }
 
@@ -315,7 +298,7 @@ static device_state_t run_active(void)
         }
         if (!wake_reports_pending && battery_simulation_changes() != reported_simulation_changes) {  /* the console */
             reported_simulation_changes = battery_simulation_changes();
-            zigbee_report_battery(battery_voltage_mv(), battery_is_low());
+            report_battery();
         }
         if (elapsed_ms(last_heartbeat) >= HEARTBEAT_MS) {
             last_heartbeat = xTaskGetTickCount();
@@ -351,12 +334,13 @@ static device_state_t run_shutdown(void)
     if (zigbee_is_joined()) {
         /* HA learns why the device went quiet. Only a confirmed report latches; else the next wake tries again. */
         if (low_battery) {
-            latch = zigbee_report_battery_low(battery_voltage_mv(), BATTERY_REPORT_TIMEOUT_MS);
+            uint16_t mv = battery_voltage_mv();
+            latch = zigbee_report_battery_low(mv, battery_policy_charge_permille(mv), BATTERY_REPORT_TIMEOUT_MS);
         }
         zigbee_report_goodbye(GOODBYE_TIMEOUT_MS);  /* not joined (failed rejoin, unpaired, stack down): nothing to send */
     }
     if (latch) {
-        battery_set_low_latched(true);
+        battery_policy_latch();
     } else if (low_battery) {
         ESP_LOGW(TAG, "battery low not reported: not latched, the next wake tries again");
     }
