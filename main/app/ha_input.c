@@ -22,8 +22,8 @@ void ha_input_on_view(const view_t *view, uint8_t received_mask)
         ESP_LOGW(TAG, "view %06lx out of sync: for dataset %06lx, stored %06lx", (unsigned long)view->id,
                  (unsigned long)view->dataset_hash, (unsigned long)app_state_dataset_hash());
         app_state_apply_view(view, result);
-        keep_awake_for(RESYNC_HOLD_MS);           /* stay awake for the resync */
-        app_state_request_dataset_hash_report();  /* tells HA which dataset the device has */
+        keep_awake_for(RESYNC_HOLD_MS);                       /* stay awake for the resync */
+        zigbee_report_dataset_hash(app_state_dataset_hash());  /* tells HA which dataset the device has */
         break;
     case VIEW_NEW:
     case VIEW_TIME_ONLY:
@@ -31,7 +31,7 @@ void ha_input_on_view(const view_t *view, uint8_t received_mask)
                  result == VIEW_NEW ? "accepted" : "time only", (unsigned long)view->bits,
                  (unsigned long)view->time);
         if (app_state_apply_view(view, result)) {  /* stored before it is acknowledged */
-            app_state_request_shown_view_report();
+            zigbee_report_shown_view_id(view->id);
         } else {
             ESP_LOGW(TAG, "view %06lx not stored: not acknowledged", (unsigned long)view->id);
         }
@@ -53,13 +53,13 @@ void ha_input_on_dataset_commit(const zigbee_dataset_commit_t *commit)
         ESP_LOGW(TAG, "ds_commit %06lx: bad count %u", (unsigned long)commit->hash, commit->count);
     } else if (commit->hash == app_state_dataset_hash()) {
         ESP_LOGI(TAG, "ds_commit %06lx: already stored", (unsigned long)commit->hash);
-        app_state_request_dataset_hash_report();  /* acknowledged again */
+        zigbee_report_dataset_hash(commit->hash);  /* re-acknowledge */
     } else if (!commit->dataset) {
         ESP_LOGW(TAG, "ds_commit %06lx rejected: entry %02d missing a part or for another dataset",
                  (unsigned long)commit->hash, commit->first_missing);
     } else if (app_state_store_dataset(commit->dataset)) {  /* stored before it is acknowledged */
         ESP_LOGI(TAG, "ds_commit %06lx accepted: %u entries", (unsigned long)commit->hash, commit->count);
-        app_state_request_dataset_hash_report();
+        zigbee_report_dataset_hash(commit->hash);
     } else {
         ESP_LOGW(TAG, "ds_commit %06lx not stored: not acknowledged", (unsigned long)commit->hash);
     }

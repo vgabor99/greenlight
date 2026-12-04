@@ -30,8 +30,6 @@ static shown_view_t       shown;
 static bool               out_of_sync;    /* the last view received was for another dataset (not stored) */
 static bool               syncing;        /* dataset entries arrived and their commit has not */
 static volatile bool      view_received;  /* a view was applied in this wake (VIEW_WAIT_MS) */
-static volatile uint32_t  shown_view_reports_requested;
-static volatile uint32_t  dataset_hash_reports_requested;
 
 void app_state_init(void)
 {
@@ -93,26 +91,6 @@ uint32_t app_state_shown_view_id(void)
 bool app_state_view_received(void)
 {
     return view_received;
-}
-
-void app_state_request_shown_view_report(void)
-{
-    shown_view_reports_requested++;
-}
-
-void app_state_request_dataset_hash_report(void)
-{
-    dataset_hash_reports_requested++;
-}
-
-uint32_t app_state_shown_view_reports_requested(void)
-{
-    return shown_view_reports_requested;
-}
-
-uint32_t app_state_dataset_hash_reports_requested(void)
-{
-    return dataset_hash_reports_requested;
 }
 
 void app_state_snapshot(app_state_t *state)

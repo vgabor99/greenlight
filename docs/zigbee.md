@@ -2,8 +2,7 @@
 
 The device's Zigbee interface: identity, clusters, the state it reports and the writes it accepts. The firmware
 side is `main/zigbee/` (`zigbee_device.c` declares the clusters, `zigbee_reports.c` sends the reports,
-`zigbee_display_input.c` decodes the writes, which `main/app/ha_input.c` applies; `main/wake_reports.c` sends the
-answers); the Z2M side
+`zigbee_display_input.c` decodes the writes, which `main/app/ha_input.c` applies and acknowledges); the Z2M side
 is `z2m/greenlight.mjs`. What the values mean is in [data-model.md](data-model.md).
 
 The device is a **sleepy end device**: rx-on-when-idle off, it polls its parent every `PARENT_POLL_MS` (50 ms)
@@ -72,8 +71,7 @@ There is nothing periodic while asleep. The schedule below is `main/wake_reports
   follows: `dataset_hash`, `shown_view_id`, `awake` = true, Power Configuration, Occupancy.
 - After a pairing, when Z2M has no cached values, all of them are reported at once, the wake counter last.
 - **While awake**: `awake` + `shown_view_id` every 30 s (heartbeat); `shown_view_id` after each accepted
-  view; `dataset_hash` after each accepted dataset and after an out-of-sync view (each within a state loop turn
-  of the store, also in the 2 s after a rejoin); `occupancy` when it changes
+  view; `dataset_hash` after each accepted dataset and after an out-of-sync view; `occupancy` when it changes
   (on when the PIR is active, off `OCCUPANCY_HOLD_MS` after it was last active); the battery when it changes
   over the console.
 - **At SHUTDOWN**, if joined: after a low battery, the battery reports go first. `batteryAlarmState` asks for a
