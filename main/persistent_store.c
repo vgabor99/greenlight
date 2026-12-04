@@ -39,6 +39,17 @@ void persistent_store_set_u16(const char *key, uint16_t value)
     nvs_commit(store);
 }
 
+bool persistent_store_get_u32(const char *key, uint32_t *value)
+{
+    return nvs_get_u32(store, key, value) == ESP_OK;
+}
+
+void persistent_store_set_u32(const char *key, uint32_t value)
+{
+    nvs_set_u32(store, key, value);
+    nvs_commit(store);
+}
+
 void persistent_store_load_blob(const char *key, void *data, size_t size)
 {
     size_t stored_size = size;
@@ -70,16 +81,4 @@ void persistent_store_erase(const char *key)
     if (nvs_erase_key(store, key) == ESP_OK) {  /* a missing key needs no commit */
         nvs_commit(store);
     }
-}
-
-/* Every boot is a wake (a deep-sleep wake is a reset), so count boots. 24 bits, like the ids and hashes
- * (docs/zigbee.md#state-device-to-ha); one u32 write per wake is negligible flash wear for NVS. */
-uint32_t persistent_store_next_wake_count(void)
-{
-    uint32_t count = 0;
-    nvs_get_u32(store, STORE_KEY_WAKE_COUNT, &count);
-    count = (count + 1) & 0xFFFFFF;
-    nvs_set_u32(store, STORE_KEY_WAKE_COUNT, count);
-    nvs_commit(store);
-    return count;
 }

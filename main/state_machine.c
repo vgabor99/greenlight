@@ -90,6 +90,18 @@ static void report_wake_state(void)
 
 /* ---- BOOT ---- */
 
+/* Count this wake and return its number. Every boot is a wake (a deep-sleep wake is a reset), so count boots. 24 bits,
+ * like the ids and hashes, and never the previous wake's number (docs/zigbee.md#state-device-to-ha); one u32 write
+ * per wake is negligible flash wear for NVS. */
+static uint32_t next_wake_number(void)
+{
+    uint32_t number = 0;
+    persistent_store_get_u32(STORE_KEY_WAKE_COUNT, &number);
+    number = (number + 1) & 0xFFFFFF;
+    persistent_store_set_u32(STORE_KEY_WAKE_COUNT, number);
+    return number;
+}
+
 /* The battery first, before the radio, the panel and any NVS write (docs/behaviour.md#low-battery). STATE_BOOT to go on booting,
  * else the state to go to. */
 static device_state_t check_battery_at_boot(void)
@@ -149,7 +161,7 @@ static device_state_t run_boot(void)
 
     bool pair_on_boot = persistent_store_get_u8(STORE_KEY_PAIR_ON_BOOT);
     app_state_load();
-    wake_number = persistent_store_next_wake_count();
+    wake_number = next_wake_number();
     ESP_LOGI(TAG, "boot: pair_now=%d dataset=%06lx view=%06lx wake=%lu", pair_on_boot,
              (unsigned long)app_state_dataset_hash(), (unsigned long)app_state_shown_view_id(),
              (unsigned long)wake_number);

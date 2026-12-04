@@ -21,6 +21,8 @@ uint8_t persistent_store_get_u8(const char *key);  /* 0 when missing */
 void    persistent_store_set_u8(const char *key, uint8_t value);
 bool    persistent_store_get_u16(const char *key, uint16_t *value);  /* false when missing */
 void    persistent_store_set_u16(const char *key, uint16_t value);
+bool    persistent_store_get_u32(const char *key, uint32_t *value);  /* false when missing */
+void    persistent_store_set_u32(const char *key, uint32_t value);
 
 /* Fills data with zeros when the blob is missing or has another size. */
 void persistent_store_load_blob(const char *key, void *data, size_t size);
@@ -28,6 +30,3 @@ void persistent_store_load_blob(const char *key, void *data, size_t size);
 size_t persistent_store_load_blob_prefix(const char *key, void *data, size_t max_size);
 void persistent_store_save_blob(const char *key, const void *data, size_t size);
 void persistent_store_erase(const char *key);
-
-/* Count this wake and return its number. */
-uint32_t persistent_store_next_wake_count(void);
