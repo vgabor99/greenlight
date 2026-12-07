@@ -65,7 +65,7 @@ bits** (0 to 16777215). HA chooses them; the device stores and echoes them and n
 There is nothing periodic while asleep. The schedule below is `main/ha_link/wake_reports.c`.
 
 - **On each wake**, right after the (re)join, **only the wake counter**: it is the one uplink frame the push
-  depends on (every frame after a wake risks a 13 s stall). HA decides from the values Z2M has cached:
+  depends on (every frame after a wake risks a [Z2M recovery](#frame-size-and-polling)). HA decides from the values Z2M has cached:
   `dataset_hash` and `shown_view_id` only change when the device reports them, and the device does not change
   them while asleep, so the cached values are current.
 - `WAKE_REPORTS_DELAY_MS` (2 s) after the wake counter, when the view push has normally been handled, the rest
@@ -234,8 +234,11 @@ a re-pair. Installing it: the `deploy-ha` skill.
   the mesh is negligible.
 - **Pace writes, never burst**: the parent router holds frames for sleepy children in a small queue (unknown
   size on cheap routers). HA sends dataset entries 100 ms apart.
-- After a wake, frames in both directions are lost at about 5 to 7 % each, and each loss costs a 13 s Z2M
-  recovery. Hence one frame per wake ([wake delivery bench](research/wake-delivery-bench.md)).
+- After a wake, frames in both directions are lost at about 5 to 7 % each. Hence one frame per wake
+  ([wake delivery bench](research/wake-delivery-bench.md)). A lost write costs a **Z2M recovery**: Z2M waits
+  for the response until its timeout, then runs a route discovery, waits 3 s and resends once. The timeout is
+  10 s by default (13 s in all) and 3 s for HA's view write (6 s in all). Z2M sends nothing else to the
+  device meanwhile, so later writes wait behind the lost one.
 
 ## Recovering from a stale Z2M cache
 

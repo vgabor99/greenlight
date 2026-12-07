@@ -68,7 +68,9 @@ newest values when it sends, so it covers any number of changes meanwhile. Trigg
 - **Wake** (`wake`): the device's wake counter changed. (1) If the cached `dataset_hash` != `ds_hash`, run the
   dataset sync (every `ds_entry`, 100 ms apart, then `ds_commit`; [zigbee.md](zigbee.md#dataset-sync)) and wait
   for `dataset_hash` to match, up to 20 s. (2) Send the view write (one message, all four attributes),
-  **always**, even when `shown_view_id` already equals `view_id`: it makes the screen fresh.
+  **always**, even when `shown_view_id` already equals `view_id`: it makes the screen fresh. The view write
+  asks Z2M for a 3 s response timeout (`options: {timeout: 3000}`), so a lost view is resent after about 6 s
+  instead of 13 s ([Z2M recovery](zigbee.md#frame-size-and-polling)).
 - **Change** (`change`): `view_id` changed (which also changes with `ds_hash`), held for 1 s so a burst of
   entity changes gives one write. Sent only while the device is awake (below), after a dataset sync if
   `ds_hash` changed too.
@@ -83,7 +85,8 @@ follows it ([zigbee.md](zigbee.md#when-the-device-reports)); without it a change
 `awake` = false was lost, HA keeps pushing (and Z2M logs failed sends) for up to 90 s.
 
 **Acknowledgement and resend**: after each write, wait for `shown_view_id` == `view_id` (or `dataset_hash` ==
-`ds_hash`) for up to 20 s, since a write right after a wake can take a Z2M recovery round of about 13 s. If it
+`ds_hash`) for up to 20 s, since a write right after a wake can take a
+[Z2M recovery](zigbee.md#frame-size-and-polling) of up to 13 s. If it
 is still missing, resend, up to 3 attempts. Never resend while Z2M may still retry the previous write. A resend
 after a wake still finds the device awake: it waits up to `VIEW_WAIT_MS` (45 s) for its view
 ([behaviour.md](behaviour.md#timeouts)). Needed because Z2M sometimes drops a write for good (`NWK_TABLE_FULL`,

@@ -138,6 +138,10 @@ automation:
                 view_id: "{{ states('sensor.greenlight_view') | int(0) }}"
                 write:
                   cluster: greenlight
+                  # Z2M waits this long for the response, then recovers (route discovery, 3 s, one resend):
+                  # a view lost after a wake costs about 6 s instead of 13 s with the default 10 s.
+                  options:
+                    timeout: 3000
                   payload:
                     viewBits: "{{ state_attr('sensor.greenlight_view', 'bits') | int(0) }}"
                     viewDs: "{{ state_attr('sensor.greenlight_view', 'ds') | int(0) }}"

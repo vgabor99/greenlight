@@ -28,7 +28,7 @@ up to date.
 - Zigbee frames carry a limited amount of data. No frame relies on a good position in the mesh: every frame must fit the
   worst-case path (40 bytes of ZCL payload, [zigbee.md](zigbee.md#frame-size-and-polling)).
 - Frames to and from the sleepy device do get lost, most often right after a wake (measured: 5-7 % per frame). Each loss
-  delays the exchange by about 13 seconds while Zigbee2MQTT recovers.
+  delays the exchange by 6 to 13 seconds while Zigbee2MQTT recovers.
 
 ## System overview
 
