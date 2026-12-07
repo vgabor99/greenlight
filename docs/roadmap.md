@@ -28,6 +28,13 @@ its final location at the entrance. It works end to end:
   `ZDO extRouteDisc ... 0xc7: NWK_TABLE_FULL` (Z-Stack's route request table), and Z2M then drops the write: 2 of
   39 wakes on the rev 6 bench. Possibly caused by the test resetting the device every ~10 s; to check at a normal
   wake rate. `VIEW_WAIT_MS` plus HA's resend cover it meanwhile.
+- **Q7 HA's awake gate closes after 90 s.** The gate in the push automation
+  ([home-assistant.md](home-assistant.md#push-automation)) relies on `awake` being "last reported" less than
+  90 s ago. HA's MQTT entities do not write an unchanged value, so the heartbeat never updates `last_reported`.
+  The gate closes 90 s after `awake` turned on. In a longer wake (PIR held), the tick pushes stop, and the stale
+  badge comes back about 8 s later and stays until sleep. Seen on 2026-12-07 at 17:10: the pushes stopped at
+  17:11:30, but the device slept at 17:13:24. Possible fix: a "last heard" time from a trigger-based template
+  sensor on the device's MQTT topic.
 
 (Q3, the converter question, and Q5, rx-on-when-idle vs polling, are settled: [history.md](history.md).)
 
