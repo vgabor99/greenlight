@@ -92,8 +92,8 @@ $env:MQTT_USER = "..."; $env:MQTT_PASS = "..."
 
 It logs HA's pushes, the device's reports and Z2M's log lines about the device to
 `%TEMP%\gl_test\push_capture_<date>_<time>.log`. `python tools/push_capture.py --summary [LOG]` prints one line per
-wake: when the view landed after the wake push (about 0.2 s when fast; a Z2M recovery adds about 6 s for the view
-write). The MQTT tool cannot do this: Z2M's log topic carries every device's publishes, far too many to read.
+wake: when the view landed after the wake push (about 0.2-0.4 s when fast), and `STALL` when the push was lost and
+Z2M's recovery delivered it after about 6 s. Check doubtful wakes in the log. The MQTT tool cannot do this: Z2M's log topic carries every device's publishes, far too many to read.
 
 Z2M's debug lines (route discovery, `Node relation`, the raw Z-Stack frames) are only in its log file, in LXC 102
 on the Proxmox host. The user pulls them; give them the commands:

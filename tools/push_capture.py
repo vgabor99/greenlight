@@ -24,7 +24,10 @@ DEVICE = "gf_lobby_greenlight"
 DEVICE_IEEE = "0x10bda3fffea02724"
 KEYWORDS = ("NWK_TABLE_FULL", "extRouteDisc", "Node relation", "MAC_", "NWK_", "Delivery failed", "Timeout")
 LOG_DIR = os.environ.get("LOG_DIR", os.path.join(os.environ.get("TEMP", "."), "gl_test"))
-WAKE_REPORTS_S = (1.7, 2.5)  # the wake's own reports, WAKE_REPORTS_DELAY_MS after the wake counter: not an ack
+# Device reports that come at about the same time after the wake push in most wakes, answer or not: the wake's own
+# reports (WAKE_REPORTS_DELAY_MS after the wake counter) and one more about 3.5 s after the push.
+WAKE_REPORTS_S = ((1.5, 2.5), (3.3, 3.9))
+STALL_S = 5.0  # no answer this long after the push: the push was lost, and Z2M's recovery (about 6 s) delivered it
 
 
 def capture(minutes):
@@ -86,7 +89,10 @@ def capture(minutes):
 
 def summary(path):
     """One line per wake: when the first view landed after the wake push (the first device report after it that
-    is not one of the wake's own reports), how many pushes HA sent, and Z2M's errors."""
+    is not one of the wake's own reports), how many pushes HA sent, and Z2M's errors. Z2M sends the device one
+    request at a time, so after a lost push HA's later pushes are not answered either until Z2M's recovery: a
+    stall shows as no answer for about 6 s. A view that really lands inside a WAKE_REPORTS_S window is counted
+    late; check doubtful wakes in the log."""
     stamp = lambda s: datetime.datetime.strptime(s, "%H:%M:%S.%f")
     wakes, last = [], None
     for line in open(path, encoding="utf-8"):
@@ -109,8 +115,10 @@ def summary(path):
             continue  # a stale state message, not a wake
         push = wake["pushes"][0]
         landed = [s for s in ((r - push).total_seconds() for r in wake["reports"] if r > push)
-                  if not WAKE_REPORTS_S[0] <= s <= WAKE_REPORTS_S[1]]
+                  if not any(low <= s <= high for low, high in WAKE_REPORTS_S)]
         verdict = f"view after {landed[0]:5.2f} s" if landed else "no view seen"
+        if not landed or landed[0] > STALL_S:
+            verdict += "  STALL"
         print(f"wake {wake['count']} {wake['t'].strftime('%H:%M:%S')}  {verdict}  ({len(wake['pushes'])} pushes)")
         for error in wake["errors"]:
             print(f"    {error[:160]}")
