@@ -139,8 +139,14 @@ the battery:
 - After a deep-sleep wake no log reaches the PC ([hardware.md](hardware.md#usb-console-and-deep-sleep)); watch
   wakes in HA (`wake_count`, `awake`). For bench work there are build switches for a timer wake and a
   simulated sleep that keeps USB up ([firmware.md](firmware.md#build-switches)).
-- The parent ages the device out after `END_DEVICE_TIMEOUT` (64 min) without a poll. A wake after a longer
-  sleep still finds the network: the rejoin works (seen 2026-11-05 after 7 h asleep, 00:40 to 07:41).
+- Every wake rejoins, and the device picks its parent again each time: often another router, as several reach it
+  equally well.
+- The parent ages the device out after `END_DEVICE_TIMEOUT` (10 s) without a poll. While awake the device polls
+  every 50 ms, so this happens only after it sleeps. The timeout is short so that former parents do not still
+  list the device as their child: such a parent can catch the route to the device and swallow a write. With
+  64 min, about 1 wake in 4 lost its first write; with 10 s, none in 21 ([wake delivery
+  bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)). A wake after a long sleep still
+  finds the network: the rejoin works (seen 2026-11-05 after 7 h asleep, 00:40 to 07:41).
 
 ## Pairing
 

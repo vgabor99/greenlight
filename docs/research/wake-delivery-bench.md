@@ -133,7 +133,12 @@ Paced snapshot test (6 lines + commit, 100 ms apart, 50 ms polling), device in t
     `gf_kitchen_plug_freezer` 0 in 4.
   - **A parent change does not predict a stall**: 2 stalls kept the previous wake's parent, and most parent changes
     were fast. Neither does the time from the device announce to the push (stalls 0.44-0.57 s, fast wakes
-    0.05-0.55 s). The lobby plug as parent may be worse, but the numbers are small.
+    0.05-0.55 s). The three parents are the same plug model with the same firmware, and 3 stalls in the lobby
+    plug's 6 wakes is within chance (p about 0.09).
+  - **Nothing is left over from the previous wake**: HA stops pushing at the goodbye (`awake` = 0), and the last
+    frames each wake (Z2M's answers to the goodbye reports) are confirmed while the device is still awake. Z2M
+    had nothing outstanding for the device across any of the 24 sleeps. The gap since the previous goodbye does
+    not matter either (stalls after 17-107 s, fast wakes after 5-49 s).
   - Z2M's recovery (zigbee-herdsman's z-stack adapter) is one resend per request: the `Node relation` check, a
     route discovery, a fixed 3 s wait, then the resend. Only the response wait before it follows the request's
     `timeout` (10 s by default). Z2M's raw `write` passes an `options` object to the write, so HA could ask for a
@@ -144,7 +149,14 @@ Paced snapshot test (6 lines + commit, 100 ms apart, 50 ms polling), device in t
     (`SRSP - AF - dataRequest after 6000ms`, a Tuya router's request too). Z2M gave up on the resend, and the
     queued ticks got through at 23 s.
   - No `NWK_TABLE_FULL`. Every stall recovered on Z2M's first resend.
-- **Next test**: device next to the coordinator, so that it rejoins with the coordinator as parent, then the
-  same reset-each run. Clean: the Tuya routers' handling of a rejoined sleepy child is the cause. Still lossy:
-  look at the device's stack after a reboot.
+- **End device timeout 64 min -> 10 s (2026-12-07, real wakes, HA's own push)**: the device rejoins on every
+  wake, often through another router, and with 64 min each former parent kept it as its child for an hour. The
+  idea: a route discovery can end at such a router, which takes the write and queues it for a child that never
+  polls it. With 10 s a former parent drops the device soon after it sleeps. Result: 21 PIR wakes, about a minute
+  apart, **no stall**: every view landed within 0.01-1.66 s of the push (17 under 0.4 s). Before, on the same day
+  and spot: 7 slow wakes in 23. With the old rate of about 1 in 4, 21 fast wakes in a row has a chance of about
+  0.2 %. The stale child entries were not seen directly (the network map needs a Z2M request we cannot send), so
+  the cause is likely, not proven. Kept at 10 s.
+- The planned test with the device next to the coordinator was not done: the coordinator's place does not allow
+  it.
 

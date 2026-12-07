@@ -42,9 +42,8 @@ its final location at the entrance. It works end to end:
 
 - The frame counter survives deep sleep (the SDK should persist it).
 - End-to-end latency from a wake to the view on screen, including HA's own delay before its push.
-- Wake delivery with the device next to the coordinator: if clean, the Tuya routers' handling of a rejoined
-  sleepy child is the cause of the post-wake losses; if still lossy, look at the device's stack after a reboot
-  ([wake delivery bench](research/wake-delivery-bench.md)).
+- Over the coming weeks: the lost first write after a wake stays rare with the 10 s end device timeout
+  ([wake delivery bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)).
 - No BUSY hang on the PCB: its soldered display GND should fix them ([hardware.md](hardware.md#busy-hang)).
 - The sleep current, measured on the battery.
 - The panel module is off in deep sleep, because RST low cuts its supply

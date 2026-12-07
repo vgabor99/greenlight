@@ -15,11 +15,12 @@
 
 static const char *TAG = "zb";
 
-/* End device timeout requested from the parent. The longest value (16384 min) made the join fail with a TCLK
- * exchange error on Z2M, so use the value of the Espressif examples. A wake after a longer sleep rejoins fine
- * (docs/behaviour.md#deep-sleep). */
+/* End device timeout requested from the parent: how long it keeps us as its child without a poll. The shortest:
+ * every wake rejoins, often through another router, and a former parent that still lists us can catch the route
+ * to us (docs/behaviour.md#deep-sleep). While awake we poll every PARENT_POLL_MS, so the parent never ages us
+ * out. (The longest value, 16384 min, made the join fail with a TCLK exchange error on Z2M.) */
 #define ALL_CHANNELS_MASK   0x07FFF800U  /* channels 11-26 */
-#define END_DEVICE_TIMEOUT  EZB_NWK_ED_TIMEOUT_64MIN
+#define END_DEVICE_TIMEOUT  EZB_NWK_ED_TIMEOUT_10SEC
 #define PARENT_POLL_MS      50    /* how often the awake device polls its parent for queued messages (docs/zigbee.md#frame-size-and-polling) */
 
 zigbee_context_t zigbee_context;
