@@ -18,7 +18,8 @@ describe the current state; [docs/history.md](docs/history.md) holds past design
 
 Load the matching skill before doing these:
 
-- `bench-test`: serial log, console commands, reset, Zigbee writes through Z2M, `paced_write_test.py`, factory reset.
+- `bench-test`: serial log, console commands, reset, Zigbee writes through Z2M, `paced_write_test.py`, real-wake
+  captures (`push_capture.py`, Z2M's log), factory reset.
 - `deploy-ha`: any change under `ha/` or `z2m/`.
 - `docs-check`: checking the docs for broken links, contradictions or drift from the code; after renaming a
   heading or a file.

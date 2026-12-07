@@ -1,6 +1,6 @@
 ---
 name: bench-test
-description: "Test the greenlight board on the bench - read its serial log, override the battery voltage / USB power over the console, reset it, send view/dataset writes through Zigbee2MQTT, run tools/paced_write_test.py, or make it factory new. Use whenever a task needs the device's serial output, a test on the real hardware, or writes sent to the device."
+description: "Test the greenlight board on the bench - read its serial log, override the battery voltage / USB power over the console, reset it, send view/dataset writes through Zigbee2MQTT, run tools/paced_write_test.py, capture real wakes with tools/push_capture.py and Z2M's log, or make it factory new. Use whenever a task needs the device's serial output, a test on the real hardware, writes sent to the device, or how HA's pushes fare on real wakes."
 ---
 
 # Bench testing
@@ -16,7 +16,7 @@ with `dtr=False, rts=False`, so opening the port doesn't reset the board). The I
   first (PIR or pair button), or BOOT + RESET.
 - After a deep-sleep wake no log reaches the PC at all, although COM5 comes back and opens. A boot after a USB
   reset logs normally. Watch real wakes in HA instead (`sensor.gf_lobby_greenlight_wake_count`,
-  `binary_sensor.gf_lobby_greenlight_awake`).
+  `binary_sensor.gf_lobby_greenlight_awake`), or capture them with `tools/push_capture.py` (below).
 - For autonomous testing build with the simulated sleep: `idf.py -DSIM_SLEEP=1 build` (wait for D0/D1, then
   `esp_restart()`): USB, the log, the console and resets keep working. `-DSLEEP_TIMER_S=N` adds a timer wake.
   Both are cached by CMake: build with `=0` to switch back, and say so when handing the board back.
@@ -79,6 +79,33 @@ syncs its own dataset back, and the screen shows the real house status again.
 
 If the venv's imports fail (`No module named ...`), a clean-up of `%TEMP%` has removed its files: recreate it with
 `python -m venv --clear %TEMP%\gl_test\venv` and install `paho-mqtt==2.1.0 pyserial==3.5`.
+
+## Real wakes: tools/push_capture.py
+
+Real deep-sleep wakes leave no serial log. To see how HA's pushes fare, capture MQTT instead. **The user runs it in
+their own shell** (it needs the MQTT credentials; PowerShell):
+
+```
+$env:MQTT_USER = "..."; $env:MQTT_PASS = "..."
+& "$env:TEMP\gl_test\venv\Scripts\python.exe" tools\push_capture.py 20       # minutes; Ctrl+C stops earlier
+```
+
+It logs HA's pushes, the device's reports and Z2M's log lines about the device to
+`%TEMP%\gl_test\push_capture_<date>_<time>.log`. `python tools/push_capture.py --summary [LOG]` prints one line per
+wake: when the view landed after the wake push (about 0.2 s when fast; a Z2M recovery adds about 6 s for the view
+write). The MQTT tool cannot do this: Z2M's log topic carries every device's publishes, far too many to read.
+
+Z2M's debug lines (route discovery, `Node relation`, the raw Z-Stack frames) are only in its log file, in LXC 102
+on the Proxmox host. The user pulls them; give them the commands:
+
+- The container's clock is **UTC**: convert the capture's Budapest times.
+- Logs are in `/opt/zigbee2mqtt/data/log/<start time>/` (`log.log`, `log1.log`, `log2.log`). At debug level a file
+  fills in about 30 minutes and only three are kept: pull a window within about an hour.
+- Cut windows with `awk -F'[][]' '$2>="2026-12-07 16:33:35" && $2<="2026-12-07 16:33:51"'` over the files; use
+  `grep -a` (the files contain binary bytes). Bring them over with `pct pull 102 ...` on the host, then `scp`.
+- The device's network address is in its `Device announce` line. The parent of each wake is in the raw frames:
+  `tcDeviceInd` (`[254,len,69,202,...]`: device address, IEEE, parent address) and `srcRtgInd`
+  (`[254,len,69,196,...]`: device address, relay count, relays; the first relay is the parent).
 
 ## Factory-new device
 
