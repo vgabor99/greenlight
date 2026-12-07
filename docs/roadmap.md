@@ -93,6 +93,17 @@ could anti-alias the text and icons, and de-emphasise the separators. To check f
 
 The mockups would move to 4 levels as well (`tools/gen_mockups.py` thresholds to 1 bit today).
 
+**Poll slower when no write is expected.** The device polls its parent every 50 ms for the whole wake
+([zigbee.md](zigbee.md#frame-size-and-polling)): about 20 polls a second, each a radio transmit and a short
+receive. Fast polling matters only while frames come quickly: from the rejoin until the wake's view lands, and
+during a dataset sync (parts 100 ms apart). Between them HA sends one view write every 5 s, and a poll of about
+0.5 s would still deliver it well within `VIEW_VALID_MS` (8 s). Measure first: the awake current at 50 ms and at
+500 ms (the CPU stays on while awake, as power management is off, so the gain may be small). If it is worth it:
+- poll fast after the rejoin and on every `ds_entry` until the commit, slowly otherwise (the SDK has a fast poll
+  interval setting next to the keep-alive: check how they combine);
+- a slow poll also delays Z2M's confirmations, so the goodbye at SHUTDOWN takes longer;
+- stay well below the parent's queue expiry (about 7.7 s), or queued frames are dropped.
+
 **OTA** firmware updates (Q4). A friendlier converter `toZigbee` (one `view` message, one `dataset` message).
 
 **Hold view writes in Z2M while asleep** (only if the wake push turns out too slow once deployed). HA would send
