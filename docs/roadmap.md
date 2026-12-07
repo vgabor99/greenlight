@@ -42,8 +42,9 @@ its final location at the entrance. It works end to end:
 
 - The frame counter survives deep sleep (the SDK should persist it).
 - End-to-end latency from a wake to the view on screen, including HA's own delay before its push.
-- Over the coming weeks: the lost first write after a wake stays rare with the 10 s end device timeout
-  ([wake delivery bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)).
+- The first write after a wake is still lost in about 1 wake in 10 (10 s end device timeout, 100 ms polling;
+  [wake delivery bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)). Its cause is open:
+  watch the rate over the coming weeks, and pull Z2M's debug log around a stall.
 - No BUSY hang on the PCB: its soldered display GND should fix them ([hardware.md](hardware.md#busy-hang)).
 - The sleep current, measured on the battery.
 - The panel module is off in deep sleep, because RST low cuts its supply
@@ -93,16 +94,17 @@ could anti-alias the text and icons, and de-emphasise the separators. To check f
 
 The mockups would move to 4 levels as well (`tools/gen_mockups.py` thresholds to 1 bit today).
 
-**Poll slower when no write is expected.** The device polls its parent every 50 ms for the whole wake
-([zigbee.md](zigbee.md#frame-size-and-polling)): about 20 polls a second, each a radio transmit and a short
-receive. Fast polling matters only while frames come quickly: from the rejoin until the wake's view lands, and
-during a dataset sync (parts 100 ms apart). Between them HA sends one view write every 5 s, and a poll of about
-0.5 s would still deliver it well within `VIEW_VALID_MS` (8 s). Measure first: the awake current at 50 ms and at
-500 ms (the CPU stays on while awake, as power management is off, so the gain may be small). If it is worth it:
-- poll fast after the rejoin and on every `ds_entry` until the commit, slowly otherwise (the SDK has a fast poll
-  interval setting next to the keep-alive: check how they combine);
-- a slow poll also delays Z2M's confirmations, so the goodbye at SHUTDOWN takes longer;
-- stay well below the parent's queue expiry (about 7.7 s), or queued frames are dropped.
+**Poll less often.** The device polls its parent every 100 ms for the whole wake
+([zigbee.md](zigbee.md#frame-size-and-polling)): 10 polls a second, each a radio transmit and a short receive.
+It was 50 ms until 2026-12-07; 250 ms lost more first writes after a wake ([wake delivery
+bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)). Open:
+- the awake current on the battery at 50, 100 and 250 ms (the CPU stays on while awake, as power management is
+  off, so the gain may be small);
+- if the polls cost much: poll fast until the wake's view has landed and during a dataset sync, slower between
+  them (at 250 ms the later pushes arrived well). Z2M sends the device one request at a time, so the parent holds
+  at most about one of our frames, and HA's 100 ms spacing between dataset parts can stay. Stay well below the
+  parent's queue expiry (about 7.7 s) and HA's 5 s view refresh;
+- why a slow poll loses more first writes after a wake (Z2M's debug log of a stall at 250 ms).
 
 **OTA** firmware updates (Q4). A friendlier converter `toZigbee` (one `view` message, one `dataset` message).
 

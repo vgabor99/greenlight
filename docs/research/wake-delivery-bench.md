@@ -149,14 +149,26 @@ Paced snapshot test (6 lines + commit, 100 ms apart, 50 ms polling), device in t
     (`SRSP - AF - dataRequest after 6000ms`, a Tuya router's request too). Z2M gave up on the resend, and the
     queued ticks got through at 23 s.
   - No `NWK_TABLE_FULL`. Every stall recovered on Z2M's first resend.
-- **End device timeout 64 min -> 10 s (2026-12-07, real wakes, HA's own push)**: the device rejoins on every
-  wake, often through another router, and with 64 min each former parent kept it as its child for an hour. The
-  idea: a route discovery can end at such a router, which takes the write and queues it for a child that never
-  polls it. With 10 s a former parent drops the device soon after it sleeps. Result: 21 PIR wakes, about a minute
-  apart, **no stall**: every view landed within 0.01-1.66 s of the push (17 under 0.4 s). Before, on the same day
-  and spot: 7 slow wakes in 23. With the old rate of about 1 in 4, 21 fast wakes in a row has a chance of about
-  0.2 %. The stale child entries were not seen directly (the network map needs a Z2M request we cannot send), so
-  the cause is likely, not proven. Kept at 10 s.
+- **End device timeout 64 min -> 10 s (2026-12-07, real wakes, HA's own push, 50 ms poll)**: the device rejoins
+  on every wake, often through another router, and with 64 min each former parent kept it as its child for an
+  hour. The idea: a route discovery can end at such a router, which takes the write and queues it for a child that
+  never polls it. With 10 s a former parent drops the device soon after it sleeps. Result: 2 of 21 PIR wakes,
+  about a minute apart, lost the first view (3557, 3563); the others got it within 0.03-1.3 s, mostly under 0.4 s.
+  Before, on the same day and spot: 7 of 23. By chance alone a drop this large has a chance of about 9 % (Fisher's
+  exact test), so the shorter timeout probably helps, but the stall remains. The stale child entries were not seen
+  directly (the network map needs a Z2M request we cannot send). Kept at 10 s.
+  - A first count said none in 21: `tools/push_capture.py --summary` took a later device report, about 3.5 s after
+    the push in most wakes, for the view. A lost push shows clearly in another way: Z2M sends the device one request
+    at a time, so none of HA's pushes is answered until Z2M's recovery, about 6 s after the first. The summary
+    now counts it so.
+- **Poll interval 250 ms and 100 ms (2026-12-07, real wakes, 10 s end device timeout)**: can the device poll less
+  often (fewer radio transmits)? Z2M sends one request at a time, so the parent holds at most about one of our
+  frames, and the cost should only be latency.
+  - 250 ms: 4 of 10 wakes lost the first view (3575-3577, 3581); the others got it after 0.4-0.6 s. Against 2 of
+    21 at 50 ms, a difference this large has a chance of about 7 % by chance alone.
+  - 100 ms: 1 of 10 (3596); the others got it after 0.03-1.1 s, mostly 0.2-0.4 s, as at 50 ms.
+  - Why a slow poll loses more first writes after a wake is open. Once the view has landed, the later pushes
+    arrived at 250 ms as well. Kept at 100 ms: half the polls of 50 ms, no worse in these wakes.
 - The planned test with the device next to the coordinator was not done: the coordinator's place does not allow
   it.
 

@@ -97,7 +97,8 @@ generated bitmaps instead of u8g2 fonts.
 | Option | Why not |
 |---|---|
 | rx-on-when-idle while awake | lost about half of Z2M's writes; a sleepy end device polling every 50 ms works |
-| `END_DEVICE_TIMEOUT` 64 min (until 2026-12-07, the Espressif examples' value) | the device rejoins on every wake, often through another router, so up to four routers listed it as their child at once; about 1 wake in 4 lost its first write, none in 21 after the change ([wake delivery bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)) |
+| `PARENT_POLL_MS` 250 ms (tried 2026-12-07, to save polls) | 4 wakes in 10 lost their first write, against about 1 in 10 at 50 and 100 ms ([wake delivery bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)) |
+| `END_DEVICE_TIMEOUT` 64 min (until 2026-12-07, the Espressif examples' value) | the device rejoins on every wake, often through another router, so up to four routers listed it as their child at once; 7 wakes in 23 lost their first write, 2 in 21 after the change ([wake delivery bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)) |
 | Generic Z2M mapping, no converter (rev 5-6) | cannot publish custom clusters; broke occupancy on a multi-endpoint device |
 | Two lines per write, or more per frame | about 62 bytes: fails beyond about 2 relays; the 40-byte rule wins over a few saved frames |
 | APS fragmentation (one 200-byte write) | not usable through Z2M + Z-Stack; unproven TI-to-ZBOSS; bursty at the parent ([research](research/zigbee-payload.md#23-why-fragmentation-is-off-the-table-for-now)) |

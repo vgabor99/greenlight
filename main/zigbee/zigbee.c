@@ -21,7 +21,7 @@ static const char *TAG = "zb";
  * out. (The longest value, 16384 min, made the join fail with a TCLK exchange error on Z2M.) */
 #define ALL_CHANNELS_MASK   0x07FFF800U  /* channels 11-26 */
 #define END_DEVICE_TIMEOUT  EZB_NWK_ED_TIMEOUT_10SEC
-#define PARENT_POLL_MS      50    /* how often the awake device polls its parent for queued messages (docs/zigbee.md#frame-size-and-polling) */
+#define PARENT_POLL_MS      100   /* how often the awake device polls its parent for queued messages (docs/zigbee.md#frame-size-and-polling) */
 
 zigbee_context_t zigbee_context;
 

@@ -6,7 +6,7 @@ side is `main/zigbee/` (`zigbee_device.c` declares the clusters, `zigbee_reports
 `main/ha_link/`: `ha_input.c` applies the writes, `ha_input_ack.c` acknowledges them, `wake_reports.c` sends the
 wake's reports. The Z2M side is `z2m/greenlight.mjs`. What the values mean is in [data-model.md](data-model.md).
 
-The device is a **sleepy end device**: rx-on-when-idle off, it polls its parent every `PARENT_POLL_MS` (50 ms)
+The device is a **sleepy end device**: rx-on-when-idle off, it polls its parent every `PARENT_POLL_MS` (100 ms)
 while awake and not at all while asleep.
 
 ## Identity and freeze rules
@@ -229,9 +229,10 @@ a re-pair. Installing it: the `deploy-ha` skill.
   is not assumed to be good, so every message type fits 40 bytes: view write 28, `ds_entry` 40 at most,
   `ds_commit` 7. APS fragmentation is not usable through Z2M + Z-Stack. Details:
   [research/zigbee-payload.md](research/zigbee-payload.md).
-- **Poll every 50 ms while awake** (`PARENT_POLL_MS`): a write waits in the parent's queue until the next poll,
-  so the poll interval sets the per-write latency (about 0.45 s per write including the response). The cost to
-  the mesh is negligible.
+- **Poll every 100 ms while awake** (`PARENT_POLL_MS`): a write waits in the parent's queue until the next poll,
+  so the poll interval adds to every write's latency. The wake's view lands about 0.2-0.4 s after HA's push. 50 ms
+  was no faster; 250 ms lost more first writes after a wake ([wake delivery
+  bench](research/wake-delivery-bench.md#writes-lost-right-after-a-restart)). The cost to the mesh is negligible.
 - **Pace writes, never burst**: the parent router holds frames for sleepy children in a small queue (unknown
   size on cheap routers). HA sends dataset entries 100 ms apart.
 - After a wake, frames in both directions are lost at about 5 to 7 % each. Hence one frame per wake
