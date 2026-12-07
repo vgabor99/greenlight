@@ -22,7 +22,7 @@ Every line is sent in parts of at most 26 bytes (docs/zigbee.md#input-ha-to-devi
 --resync-each: a new dataset (new texts, new hash) in every round, then the view: tests the multi-frame path.
 --oos: views name a dataset the device does not have; expect "out of sync" and nothing drawn.
 --same: the view id stays the same after round 1; expect "time only" (nothing redrawn but the staleness flag).
---no-view: send no view; the device should stay awake VIEW_WAIT_MS (45 s) instead of IDLE_TIMEOUT_MS (20 s).
+--no-view: send no view; the device should stay awake VIEW_WAIT_MS (45 s) instead of IDLE_TIMEOUT_MS (10 s).
 Use GAP_S >= 50.
 
 Usage: python paced_write_test.py ROUNDS [SPACING_MS] [GAP_S] [--reset-each] [--settle=S] [--ds-lines=N] [--hu]

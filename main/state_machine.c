@@ -21,7 +21,7 @@
 static const char *TAG = "greenlight";
 
 /* ---- Timing (docs/behaviour.md#timeouts) ---- */
-#define IDLE_TIMEOUT_MS        20000   /* no input for this long ends the wake, unless something keeps it awake */
+#define IDLE_TIMEOUT_MS        10000  /* no input for this long ends the wake, unless something keeps it awake */
 #define PAIRING_WINDOW_MS      180000
 #define INTERVIEW_MS           60000   /* time to stay awake after joining, for the Z2M interview */
 #define PAIR_BUTTON_HOLD_MS    3000    /* pair button hold that starts pairing, or clears the network */
