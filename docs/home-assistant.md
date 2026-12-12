@@ -24,7 +24,8 @@ icon. Nothing is listed by hand; the label `exclude_from_alerts` keeps an entity
 | 3 | binary_sensor `problem` | 00 | fault (`hiba`) | `on` |
 | 4-6 | binary_sensor `lock`, `door`, `window` | 08, 02, 04 | open (`nyitva`) | `on` |
 | 7 | `light.*` except groups (`entity_id` attribute) | 0D | on (`be`) | `on` |
-| 8 | `remote.*` | 13 | on (`be`) | not `off`, `unavailable` or `unknown` |
+| 8 | `binary_sensor.*_ac_on` (air conditioners; their device class is only `power`) | 16 | on (`be`) | `on` |
+| 9 | `remote.*` | 13 | on (`be`) | not `off`, `unavailable` or `unknown` |
 
 - Each line is `II|<entity name>|<state word>` ([line format](data-model.md#line-format)); the name is cut so
   the line fits 64 UTF-8 bytes.

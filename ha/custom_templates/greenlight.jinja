@@ -2,7 +2,7 @@
 {# Dataset and view for the Greenlight e-paper display (docs/data-model.md, docs/home-assistant.md). The rules mirror the
    "Bezárva?" dashboard (dashboard-away): every watched entity is one dataset line, whatever its
    current state, so the dataset only changes when entities are added, removed, renamed or get another
-   icon. Nothing is listed by hand: entities are found by domain / device class, and the label
+   icon. Nothing is listed by hand: entities are found by domain / device class / entity_id pattern, and the label
    `exclude_from_alerts` keeps one out. Order: rule priority, then entity_id.
 
    Use with `as_function`, e.g. `{% set items = (greenlight_dataset_items | as_function)() %}`.
@@ -40,7 +40,7 @@
    The text is `II|name|state` (docs/data-model.md#line-format): II is the line icon's id in hex, the entity's
    own icon when the firmware has it (greenlight_line_icon), else the rule's (00 alert-circle, 01
    dots-horizontal, 02 door-open, 04 window-open, 08 lock-open-variant, 09 shield-off, 0D lightbulb-on,
-   13 remote, 27 water), then the name and a one- or two-word state. More than max_lines items: the first
+   13 remote, 16 air-conditioner, 27 water), then the name and a one- or two-word state. More than max_lines items: the first
    max_lines - 1 stay and the last line is a fixed catch-all whose members are all the others. The name is cut
    so the text fits 64 UTF-8 bytes. #}
 {% macro greenlight_dataset_items(max_lines=32, returns=none) %}
@@ -71,6 +71,13 @@
     {%- set found.items = found.items + [{'icon': line_icon(light, '0D'),
                                           'name': entity_name(light.entity_id, fallback=true), 'state': 'be',
                                           'members': [[light.entity_id, 'on']]}] -%}
+  {%- endfor -%}
+  {#- air conditioners: matched by entity_id like the dashboard, their device class is only `power` -#}
+  {%- for ac in states.binary_sensor | rejectattr('entity_id', 'in', excluded) | selectattr('entity_id', 'search', '_ac_on$')
+                | sort(attribute='entity_id') -%}
+    {%- set found.items = found.items + [{'icon': line_icon(ac, '16'),
+                                          'name': entity_name(ac.entity_id, fallback=true), 'state': 'be',
+                                          'members': [[ac.entity_id, 'on']]}] -%}
   {%- endfor -%}
   {%- for remote in states.remote | rejectattr('entity_id', 'in', excluded) | sort(attribute='entity_id') -%}
     {%- set found.items = found.items + [{'icon': line_icon(remote, '13'),
