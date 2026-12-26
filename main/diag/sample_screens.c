@@ -20,7 +20,7 @@ void sample_screens_dump(void)
          "2F|Fagyasztó|túl meleg", "27|Mosogató|nedves", "02|Bejárati ajtó|nyitva", "04|Fürdő ablak|nyitva",
          "0D|Kerti lámpa|be"},  /* more than fit: the proper screen shows 5 and "további 4" */
         {"02|Teraszajtó|nyitva", "04|Háló ablak|nyitva"},
-        {"Teraszajtó nyitva", "7F|Ismeretlen ikon|nyitva", "02|Nagyon hosszú nevű ajtó a pincelépcső alatt|nyitva",
+        {"Teraszajtó nyitva", "FF|Ismeretlen ikon|nyitva", "02|Nagyon hosszú nevű ajtó a pincelépcső alatt|nyitva",
          "0D|Lámpa|nagyon hosszú állapot szöveg, ami nem fér el", "13|Árvíztűrő tükörfúrógép|"},
         {0},  /* Minden OK */
         {"02|Teraszajtó|nyitva", "04|Háló ablak|nyitva", "0D|Nappali lámpa|be", "2E|Hűtő|túl meleg",

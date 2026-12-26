@@ -52,22 +52,63 @@ lines need no reflash. The ids HA uses today: [home-assistant.md](home-assistant
 
 | Id | Icon | Id | Icon | Id | Icon | Id | Icon |
 |---|---|---|---|---|---|---|---|
-| 00 | alert-circle (fallback) | 10 | led-strip-variant | 20 | washing-machine | 30 | thermometer |
-| 01 | dots-horizontal (overflow) | 11 | power-plug | 21 | tumble-dryer | 31 | water-percent |
-| 02 | door-open | 12 | television | 22 | dishwasher | 32 | weather-pouring |
-| 03 | door-sliding-open | 13 | remote | 23 | robot-vacuum | 33 | weather-windy |
-| 04 | window-open | 14 | speaker | 24 | robot-mower | 34 | smoke-detector-variant |
-| 05 | window-shutter-open | 15 | fan | 25 | ev-station | 35 | fire |
-| 06 | garage-open-variant | 16 | air-conditioner | 26 | car | 36 | molecule-co |
-| 07 | gate-open | 17 | air-humidifier | 27 | water | 37 | molecule-co2 |
-| 08 | lock-open-variant | 18 | radiator | 28 | faucet | 38 | gas-burner |
-| 09 | shield-off | 19 | heat-pump | 29 | valve | 39 | trash-can |
-| 0A | shield-home | 1A | fireplace | 2A | water-pump | 3A | mailbox |
-| 0B | motion-sensor | 1B | stove | 2B | water-boiler | 3B | battery-low |
-| 0C | cctv | 1C | iron | 2C | sprinkler-variant | 3C | wifi-off |
-| 0D | lightbulb-on | 1D | coffee-maker | 2D | pool | 3D | television-ambient-light |
-| 0E | ceiling-light | 1E | kettle | 2E | fridge | 3E | floor-lamp |
-| 0F | lamp | 1F | printer | 2F | snowflake | | |
+| 00 | alert-circle (fallback) | 39 | trash-can | 72 | transmission-tower-off | AB | disc-player |
+| 01 | dots-horizontal (overflow) | 3A | mailbox | 73 | solar-power | AC | headphones |
+| 02 | door-open | 3B | battery-low | 74 | solar-panel | AD | radio |
+| 03 | door-sliding-open | 3C | wifi-off | 75 | battery | AE | volume-high |
+| 04 | window-open | 3D | television-ambient-light | 76 | battery-outline | AF | gamepad-variant |
+| 05 | window-shutter-open | 3E | floor-lamp | 77 | battery-charging | B0 | controller |
+| 06 | garage-open-variant | 3F | window-open-variant | 78 | hvac | B1 | microsoft-xbox |
+| 07 | gate-open | 40 | garage-open | 79 | ceiling-fan | B2 | sony-playstation |
+| 08 | lock-open-variant | 41 | boom-gate-up | 7A | air-purifier | B3 | nintendo-switch |
+| 09 | shield-off | 42 | blinds-open | 7B | thermostat | B4 | monitor |
+| 0A | shield-home | 43 | blinds | 7C | thermometer-high | B5 | desktop-tower-monitor |
+| 0B | motion-sensor | 44 | blinds-horizontal | 7D | thermometer-low | B6 | desktop-tower |
+| 0C | cctv | 45 | blinds-vertical | 7E | home-thermometer | B7 | laptop |
+| 0D | lightbulb-on | 46 | curtains | 7F | sun-thermometer | B8 | tablet |
+| 0E | ceiling-light | 47 | roller-shade | 80 | snowflake-thermometer | B9 | cellphone |
+| 0F | lamp | 48 | lock-open | 81 | mushroom | BA | router-wireless |
+| 10 | led-strip-variant | 49 | lock-smart | 82 | gauge | BB | server |
+| 11 | power-plug | 4A | key | 83 | smoke-detector | BC | nas |
+| 12 | television | 4B | safe | 84 | smoke | BD | check-network-outline |
+| 13 | remote | 4C | shield | 85 | pipe-leak | BE | weather-sunny |
+| 14 | speaker | 4D | bell | 86 | pipe-valve | BF | white-balance-sunny |
+| 15 | fan | 4E | bell-ring | 87 | home-flood | C0 | weather-partly-cloudy |
+| 16 | air-conditioner | 4F | alarm-light | 88 | shower | C1 | weather-cloudy |
+| 17 | air-humidifier | 50 | doorbell | 89 | shower-head | C2 | weather-rainy |
+| 18 | radiator | 51 | home | 8A | bathtub | C3 | weather-snowy |
+| 19 | heat-pump | 52 | account | 8B | hot-tub | C4 | weather-hail |
+| 1A | fireplace | 53 | account-multiple | 8C | toilet | C5 | weather-lightning |
+| 1B | stove | 54 | walk | 8D | robot-vacuum-variant | C6 | weather-lightning-rainy |
+| 1C | iron | 55 | radar | 8E | vacuum | C7 | weather-fog |
+| 1D | coffee-maker | 56 | lightbulb | 8F | mower | C8 | weather-night |
+| 1E | kettle | 57 | lightbulb-multiple | 90 | microwave | C9 | weather-windy-variant |
+| 1F | printer | 58 | lightbulb-group | 91 | toaster | CA | umbrella |
+| 20 | washing-machine | 59 | lightbulb-spot | 92 | toaster-oven | CB | sprinkler |
+| 21 | tumble-dryer | 5A | ceiling-light-multiple | 93 | grill | CC | watering-can |
+| 22 | dishwasher | 5B | ceiling-fan-light | 94 | pot-steam | CD | grass |
+| 23 | robot-vacuum | 5C | chandelier | 95 | coffee | CE | sprout |
+| 24 | robot-mower | 5D | track-light | 96 | fridge-variant | CF | leaf |
+| 25 | ev-station | 5E | spotlight-beam | 97 | hair-dryer | D0 | flower |
+| 26 | car | 5F | desk-lamp | 98 | printer-3d | D1 | flower-tulip |
+| 27 | water | 60 | floor-lamp-torchiere | 99 | kodi | D2 | tree |
+| 28 | faucet | 61 | wall-sconce | 9A | cast | D3 | shovel |
+| 29 | valve | 62 | wall-sconce-round | 9B | cast-connected | D4 | greenhouse |
+| 2A | water-pump | 63 | vanity-light | 9C | google-chrome | D5 | water-well |
+| 2B | water-boiler | 64 | outdoor-lamp | 9D | television-classic | D6 | barrel |
+| 2C | sprinkler-variant | 65 | coach-lamp | 9E | remote-tv | D7 | car-electric |
+| 2D | pool | 66 | led-strip | 9F | set-top-box | D8 | bicycle |
+| 2E | fridge | 67 | light-switch | A0 | projector | D9 | timer |
+| 2F | snowflake | 68 | string-lights | A1 | projector-screen | DA | clock |
+| 30 | thermometer | 69 | pine-tree | A2 | movie | DB | wrench |
+| 31 | water-percent | 6A | power | A3 | filmstrip | DC | glass-fragile |
+| 32 | weather-pouring | 6B | power-socket-eu | A4 | play | DD | brightness-7 |
+| 33 | weather-windy | 6C | toggle-switch | A5 | music | DE | vibrate |
+| 34 | smoke-detector-variant | 6D | toggle-switch-variant | A6 | music-note | DF | package-up |
+| 35 | fire | 6E | flash | A7 | speaker-multiple | E0 | checkbox-marked-circle |
+| 36 | molecule-co | 6F | lightning-bolt | A8 | speaker-wireless | E1 | square-outline |
+| 37 | molecule-co2 | 70 | meter-electric | A9 | soundbar | E2 | arrow-right |
+| 38 | gas-burner | 71 | transmission-tower | AA | audio-video | | |
 
 No alert markers on line icons (`fridge`, not `fridge-alert`): the device is an alert device already.
 
