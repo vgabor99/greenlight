@@ -6,6 +6,8 @@ in HA's config:
 - `ha/custom_templates/greenlight.jinja`: the dataset rules and hashes, as macros;
 - `ha/packages/greenlight.yaml`: `sensor.greenlight_dataset`, `sensor.greenlight_view` and
   `automation.greenlight_push`;
+- `ha/packages/greenlight_default_icons.yaml`: `sensor.greenlight_default_icons`, HA's own default icons
+  ([below](#default-icons));
 - `z2m/greenlight.mjs`: the Z2M external converter ([zigbee.md](zigbee.md#external-converter)).
 
 Keep the repo copies and HA in sync; deploying is the `deploy-ha` skill. In Z2M, availability is disabled for
@@ -32,10 +34,14 @@ icon. Nothing is listed by hand; the label `exclude_from_alerts` keeps an entity
 - The name is `entity_name(entity_id, fallback=true)`: the name from the entity registry. A device's main
   entity has no name of its own and gets the device name. Not the state object's `.name`: it comes from the
   `friendly_name` attribute, which HA 2026.11 deprecates.
-- The icon is the entity's own `mdi:` icon when it is one of the [line icons](data-model.md#line-icons) (an
-  `-alert` variant counts as its base icon: `thermometer-alert` shows `thermometer`), else the rule's fallback
-  (`greenlight_line_icon`). Templates only see an icon set on the entity, by the user or the integration, not
-  the default one HA derives from the device class.
+- The icon is the one HA shows, when it is one of the [line icons](data-model.md#line-icons). The first that the
+  firmware has is used (`greenlight_line_icon`): the `mdi:` icon set on the entity, by the user or the
+  integration; HA's [default icon](#default-icons) for the line's problem state; the rule's fallback icon. Air
+  conditioners skip the default icon: for the device class `power` it is only a plug.
+- An icon name is tried as it is, then without `-alert`, without `-outline`, and without both
+  (`greenlight_icon_id`): `thermometer-alert` shows `thermometer`, `lightbulb-outline` shows `lightbulb`.
+- The attribute `missing_icons` lists the icons HA uses for these entities that the firmware does not have. It
+  shows when new line icons are worth a flash.
 - Order: priority, then `entity_id`. Sorted rather than "append new entities at the end": an added entity
   changes the hash and resyncs anyway, and priority order is the better display order.
 - More than 32 entities: the first 31 stay and line 31 is the fixed catch-all "…and more"
@@ -44,6 +50,23 @@ icon. Nothing is listed by hand; the label `exclude_from_alerts` keeps an entity
 - Like the dashboard, an `unavailable` sensor is not active.
 - `ds_hash` (the state of `sensor.greenlight_dataset`) = 24-bit hash of the lines joined by newlines
   (`greenlight_hash24`, never 0).
+
+## Default icons
+
+Templates only see an icon that is set on the entity. The browser adds the default one, from the domain and device
+class. `ha/packages/greenlight_default_icons.yaml` reads these defaults from HA's own files, so the panel follows when
+HA changes them:
+
+- `sensor.greenlight_default_icons_source` (`command_line`) reads HA's icons.json files when HA starts and once a day;
+- `sensor.greenlight_default_icons` checks the result and keeps the last good value. Its attribute `icons` maps a
+  key such as `binary_sensor.window` to an icon name without `mdi:`.
+
+Only the macro `greenlight_default_icon` uses that attribute, so a change in how HA stores its icons only touches the
+package. A failure never stops the dataset: a key that cannot be read keeps its last good value, and without any
+value the lines use the fallback icons. A changed icon changes `ds_hash`, so the dataset syncs once.
+
+Two kinds of icons are not covered: the ones an integration defines for its own entities through a `translation_key`
+(templates cannot see the key), and icons that follow the state (a line has one fixed icon).
 
 ## View and expected conditions
 

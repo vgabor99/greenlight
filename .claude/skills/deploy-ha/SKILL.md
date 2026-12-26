@@ -1,12 +1,13 @@
 ---
 name: deploy-ha
-description: "Deploy greenlight's Home Assistant and Zigbee2MQTT side - ha/custom_templates/greenlight.jinja, ha/packages/greenlight.yaml and z2m/greenlight.mjs - to the live HA / Z2M (the converter through the user), and check that the deployed copy matches the repo. Use after editing any file under ha/ or z2m/, or when HA's greenlight sensors or push automation misbehave."
+description: "Deploy greenlight's Home Assistant and Zigbee2MQTT side - ha/custom_templates/greenlight.jinja, ha/packages/greenlight.yaml, ha/packages/greenlight_default_icons.yaml and z2m/greenlight.mjs - to the live HA / Z2M (the converter through the user), and check that the deployed copy matches the repo. Use after editing any file under ha/ or z2m/, or when HA's greenlight sensors or push automation misbehave."
 ---
 
 # Deploying the HA and Z2M side
 
 The files under `ha/` are the source of what runs in HA, under the same paths in HA's config
-(`config/custom_templates/greenlight.jinja`, `config/packages/greenlight.yaml`). The repo copy and HA must stay
+(`config/custom_templates/greenlight.jinja`, `config/packages/greenlight.yaml`,
+`config/packages/greenlight_default_icons.yaml`). The repo copy and HA must stay
 in sync: every change to one goes to the other in the same task. What the files do: docs/home-assistant.md.
 
 Load the `home-assistant-profile` skill before the first Home Assistant MCP call, and the ha-mcp tool schemas
@@ -30,6 +31,12 @@ changes the user agreed to, not new ones.
    services).
 3. Check: `ha_get_state` of `sensor.greenlight_dataset` and `sensor.greenlight_view` (state and attributes), and
    `ha_get_automation_traces` for `automation.greenlight_push` after the next wake or 5 s tick.
+
+## Package: greenlight_default_icons.yaml
+
+1. `ha_config_set_yaml` for its top-level keys `command_line` and `template`; the tool reloads both.
+2. Check: `sensor.greenlight_default_icons` has all its keys in the attribute `icons`, and
+   `sensor.greenlight_dataset` has the expected icon ids in `lines`.
 
 ## Converter: z2m/greenlight.mjs
 

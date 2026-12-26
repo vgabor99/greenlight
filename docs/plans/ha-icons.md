@@ -1,8 +1,8 @@
 # Plan: match Home Assistant's icons
 
-**Status: the icon list is final.** The package that reads HA's defaults is in HA for a test, and nothing uses it yet.
-The firmware with the new icons is built, but not flashed. `greenlight.jinja` is unchanged. When all is done, the facts move to the design files and this folder is
-deleted.
+**Status: in use since 2026-12-26.** The firmware is flashed, HA uses the new icons, and the design files describe
+them ([home-assistant.md](../home-assistant.md#default-icons)). Two checks are [still open](#tested-on-the-live-ha-2026-12-26-ha-2026123);
+after them this folder is deleted.
 
 **Goal.** A line on the panel shows the icon that HA shows for the same entity. This stays true when HA changes its
 default icons, as far as the glyphs in the firmware allow.
@@ -128,7 +128,7 @@ after that, `command_line.reload` is enough.
 Still to check:
 
 - the saved map after an HA restart while the command fails (a template reload restores it);
-- once the dataset uses the map: the dataset hash during an HA start, with the display awake.
+- the dataset hash during an HA start, with the display awake.
 
 ## Part 2: the icon set
 
@@ -265,8 +265,8 @@ unlikely on a "before you leave" list.
 2. Check that HA can read its default icons, and what happens when it fails (done, see part 1).
 3. Firmware: `LINE_ICONS`, regenerate, `icons.html`, the id table in [data-model.md](../data-model.md#line-icons). Build
    (done).
-4. Flash the display.
-5. HA: the id table and the macros in `greenlight.jinja`, then the new package. **Only after the flash**: older
+4. Flash the display (done).
+5. HA: the id table and the macros in `greenlight.jinja`, and the attribute `missing_icons` (done). **Only after the flash**: older
    firmware draws `alert-circle` for an id it does not know.
 6. Test the failures above: a broken command, a missing key, no package, an HA restart.
-7. Update [home-assistant.md](../home-assistant.md) and the `deploy-ha` skill (one more file), then delete this folder.
+7. Update [home-assistant.md](../home-assistant.md) and the `deploy-ha` skill (done), then delete this folder.

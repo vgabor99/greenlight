@@ -4,7 +4,8 @@
 
 template:
   - sensor:
-      # state: the 24-bit dataset hash; lines: the texts; items: the members of each line
+      # state: the 24-bit dataset hash; lines: the texts; items: the members of each line;
+      # missing_icons: the icons HA shows for these entities that the firmware does not have
       - name: Greenlight dataset
         unique_id: greenlight_dataset
         state: >
@@ -18,6 +19,9 @@ template:
           items: >
             {% from 'greenlight.jinja' import greenlight_dataset_items %}
             {{ (greenlight_dataset_items | as_function)() | map(attribute='members') | list }}
+          missing_icons: >
+            {% from 'greenlight.jinja' import greenlight_dataset_items %}
+            {{ (greenlight_dataset_items | as_function)() | map(attribute='missing') | select | unique | list }}
 
       # state: the 24-bit view id (hash of ds and bits; the time is not part of it)
       # raw_bits: the active lines; hidden: the lines expected at the install spot

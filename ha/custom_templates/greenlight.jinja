@@ -10,35 +10,98 @@
    A UTF-8 byte count appears twice below: `char | urlencode` turns each byte of a non-ASCII character into
    `%XX`, so the bytes of `text` are `(text | urlencode | length) - 2 * (number of '%')`. #}
 
-{# The line icon id (two hex digits) of an entity: its own `mdi:` icon when the firmware has that icon, else
-   `fallback` (an `-alert` variant counts as its base icon). The table is a copy of the append-only LINE_ICONS
-   in tools/gen_bitmaps.py (index = id); a name missing here only falls back, so a new line icon is added here
-   too. Only an icon set on the entity (by the user or the integration) is visible; a default icon from the
-   device class is not. #}
-{% macro greenlight_line_icon(entity, fallback, returns=none) %}
+{# The line icon id (two hex digits) of an icon name without `mdi:`, or '' when the firmware does not have it. The
+   exact name first, then without `-alert`, without `-outline`, without both: the firmware has none of these twins
+   (docs/data-model.md#line-icons). The table is a copy of the append-only LINE_ICONS in tools/gen_bitmaps.py
+   (index = id): a new line icon is added here too, after the firmware that has it is flashed. #}
+{% macro greenlight_icon_id(name, returns=none) %}
   {%- set ids = {
     'alert-circle': '00', 'dots-horizontal': '01', 'door-open': '02', 'door-sliding-open': '03',
     'window-open': '04', 'window-shutter-open': '05', 'garage-open-variant': '06', 'gate-open': '07',
     'lock-open-variant': '08', 'shield-off': '09', 'shield-home': '0A', 'motion-sensor': '0B', 'cctv': '0C',
     'lightbulb-on': '0D', 'ceiling-light': '0E', 'lamp': '0F', 'led-strip-variant': '10', 'power-plug': '11',
     'television': '12', 'remote': '13', 'speaker': '14', 'fan': '15', 'air-conditioner': '16',
-    'air-humidifier': '17', 'radiator': '18', 'heat-pump': '19', 'fireplace': '1A', 'stove': '1B', 'iron': '1C',
-    'coffee-maker': '1D', 'kettle': '1E', 'printer': '1F', 'washing-machine': '20', 'tumble-dryer': '21',
-    'dishwasher': '22', 'robot-vacuum': '23', 'robot-mower': '24', 'ev-station': '25', 'car': '26', 'water': '27',
-    'faucet': '28', 'valve': '29', 'water-pump': '2A', 'water-boiler': '2B', 'sprinkler-variant': '2C',
-    'pool': '2D', 'fridge': '2E', 'snowflake': '2F', 'thermometer': '30', 'water-percent': '31',
-    'weather-pouring': '32', 'weather-windy': '33', 'smoke-detector-variant': '34', 'fire': '35',
-    'molecule-co': '36', 'molecule-co2': '37', 'gas-burner': '38', 'trash-can': '39', 'mailbox': '3A',
-    'battery-low': '3B', 'wifi-off': '3C', 'television-ambient-light': '3D', 'floor-lamp': '3E'} -%}
-  {%- set icon = entity.attributes.icon | default('', true) | string -%}
-  {%- set name = icon[4:] if icon.startswith('mdi:') else '' -%}
-  {#- no -alert variants in the firmware (docs/data-model.md#line-icons): thermometer-alert shows thermometer -#}
-  {% do returns(ids.get(name, ids.get(name | regex_replace('-alert$', ''), fallback))) %}
+    'air-humidifier': '17', 'radiator': '18', 'heat-pump': '19', 'fireplace': '1A', 'stove': '1B',
+    'iron': '1C', 'coffee-maker': '1D', 'kettle': '1E', 'printer': '1F', 'washing-machine': '20',
+    'tumble-dryer': '21', 'dishwasher': '22', 'robot-vacuum': '23', 'robot-mower': '24', 'ev-station': '25',
+    'car': '26', 'water': '27', 'faucet': '28', 'valve': '29', 'water-pump': '2A', 'water-boiler': '2B',
+    'sprinkler-variant': '2C', 'pool': '2D', 'fridge': '2E', 'snowflake': '2F', 'thermometer': '30',
+    'water-percent': '31', 'weather-pouring': '32', 'weather-windy': '33', 'smoke-detector-variant': '34',
+    'fire': '35', 'molecule-co': '36', 'molecule-co2': '37', 'gas-burner': '38', 'trash-can': '39',
+    'mailbox': '3A', 'battery-low': '3B', 'wifi-off': '3C', 'television-ambient-light': '3D',
+    'floor-lamp': '3E', 'window-open-variant': '3F', 'garage-open': '40', 'boom-gate-up': '41',
+    'blinds-open': '42', 'blinds': '43', 'blinds-horizontal': '44', 'blinds-vertical': '45', 'curtains': '46',
+    'roller-shade': '47', 'lock-open': '48', 'lock-smart': '49', 'key': '4A', 'safe': '4B', 'shield': '4C',
+    'bell': '4D', 'bell-ring': '4E', 'alarm-light': '4F', 'doorbell': '50', 'home': '51', 'account': '52',
+    'account-multiple': '53', 'walk': '54', 'radar': '55', 'lightbulb': '56', 'lightbulb-multiple': '57',
+    'lightbulb-group': '58', 'lightbulb-spot': '59', 'ceiling-light-multiple': '5A',
+    'ceiling-fan-light': '5B', 'chandelier': '5C', 'track-light': '5D', 'spotlight-beam': '5E',
+    'desk-lamp': '5F', 'floor-lamp-torchiere': '60', 'wall-sconce': '61', 'wall-sconce-round': '62',
+    'vanity-light': '63', 'outdoor-lamp': '64', 'coach-lamp': '65', 'led-strip': '66', 'light-switch': '67',
+    'string-lights': '68', 'pine-tree': '69', 'power': '6A', 'power-socket-eu': '6B', 'toggle-switch': '6C',
+    'toggle-switch-variant': '6D', 'flash': '6E', 'lightning-bolt': '6F', 'meter-electric': '70',
+    'transmission-tower': '71', 'transmission-tower-off': '72', 'solar-power': '73', 'solar-panel': '74',
+    'battery': '75', 'battery-outline': '76', 'battery-charging': '77', 'hvac': '78', 'ceiling-fan': '79',
+    'air-purifier': '7A', 'thermostat': '7B', 'thermometer-high': '7C', 'thermometer-low': '7D',
+    'home-thermometer': '7E', 'sun-thermometer': '7F', 'snowflake-thermometer': '80', 'mushroom': '81',
+    'gauge': '82', 'smoke-detector': '83', 'smoke': '84', 'pipe-leak': '85', 'pipe-valve': '86',
+    'home-flood': '87', 'shower': '88', 'shower-head': '89', 'bathtub': '8A', 'hot-tub': '8B', 'toilet': '8C',
+    'robot-vacuum-variant': '8D', 'vacuum': '8E', 'mower': '8F', 'microwave': '90', 'toaster': '91',
+    'toaster-oven': '92', 'grill': '93', 'pot-steam': '94', 'coffee': '95', 'fridge-variant': '96',
+    'hair-dryer': '97', 'printer-3d': '98', 'kodi': '99', 'cast': '9A', 'cast-connected': '9B',
+    'google-chrome': '9C', 'television-classic': '9D', 'remote-tv': '9E', 'set-top-box': '9F',
+    'projector': 'A0', 'projector-screen': 'A1', 'movie': 'A2', 'filmstrip': 'A3', 'play': 'A4',
+    'music': 'A5', 'music-note': 'A6', 'speaker-multiple': 'A7', 'speaker-wireless': 'A8', 'soundbar': 'A9',
+    'audio-video': 'AA', 'disc-player': 'AB', 'headphones': 'AC', 'radio': 'AD', 'volume-high': 'AE',
+    'gamepad-variant': 'AF', 'controller': 'B0', 'microsoft-xbox': 'B1', 'sony-playstation': 'B2',
+    'nintendo-switch': 'B3', 'monitor': 'B4', 'desktop-tower-monitor': 'B5', 'desktop-tower': 'B6',
+    'laptop': 'B7', 'tablet': 'B8', 'cellphone': 'B9', 'router-wireless': 'BA', 'server': 'BB', 'nas': 'BC',
+    'check-network-outline': 'BD', 'weather-sunny': 'BE', 'white-balance-sunny': 'BF',
+    'weather-partly-cloudy': 'C0', 'weather-cloudy': 'C1', 'weather-rainy': 'C2', 'weather-snowy': 'C3',
+    'weather-hail': 'C4', 'weather-lightning': 'C5', 'weather-lightning-rainy': 'C6', 'weather-fog': 'C7',
+    'weather-night': 'C8', 'weather-windy-variant': 'C9', 'umbrella': 'CA', 'sprinkler': 'CB',
+    'watering-can': 'CC', 'grass': 'CD', 'sprout': 'CE', 'leaf': 'CF', 'flower': 'D0', 'flower-tulip': 'D1',
+    'tree': 'D2', 'shovel': 'D3', 'greenhouse': 'D4', 'water-well': 'D5', 'barrel': 'D6',
+    'car-electric': 'D7', 'bicycle': 'D8', 'timer': 'D9', 'clock': 'DA', 'wrench': 'DB',
+    'glass-fragile': 'DC', 'brightness-7': 'DD', 'vibrate': 'DE', 'package-up': 'DF',
+    'checkbox-marked-circle': 'E0', 'square-outline': 'E1', 'arrow-right': 'E2'} -%}
+  {%- set found = namespace(id='') -%}
+  {%- for candidate in [name, name | regex_replace('-alert$', ''), name | regex_replace('-outline$', ''),
+                        name | regex_replace('(-alert)?-outline$', '')] if not found.id -%}
+    {%- set found.id = ids.get(candidate, '') -%}
+  {%- endfor -%}
+  {% do returns(found.id) %}
 {% endmacro %}
 
-{# The watched entities as dataset items: [{'text': text, 'members': [[entity_id, kind], ...]}, ...].
+{# HA's own default icon (without `mdi:`) for a key such as `binary_sensor.window`, or '' when it is not known. How HA's
+   defaults are read, and the keys: packages/greenlight_default_icons.yaml. Only this macro uses that sensor. #}
+{% macro greenlight_default_icon(key, returns=none) %}
+  {%- set icons = state_attr('sensor.greenlight_default_icons', 'icons') -%}
+  {%- set icon = icons.get(key, '') if icons is mapping else '' -%}
+  {% do returns(icon if icon is string else '') %}
+{% endmacro %}
+
+{# The line icon of an entity: {'id': its id, 'missing': the icon HA shows that the firmware does not have, or ''}. The
+   first the firmware has of: the icon set on the entity (by the user or the integration), HA's default icon for
+   `default_key` ('' = none), `fallback` (an id). Templates cannot see the default icons on the entity itself. #}
+{% macro greenlight_line_icon(entity, default_key, fallback, returns=none) %}
+  {%- set icon_id = greenlight_icon_id | as_function -%}
+  {%- set icon = entity.attributes.icon | default('', true) | string -%}
+  {%- set own = icon[4:] if icon.startswith('mdi:') else '' -%}
+  {%- set default_name = (greenlight_default_icon | as_function)(default_key) if default_key else '' -%}
+  {%- set result = namespace(id='', missing='') -%}
+  {%- for name in [own, default_name] if name and not result.id -%}
+    {%- set result.id = icon_id(name) -%}
+    {%- if not result.id and not result.missing -%}
+      {%- set result.missing = name -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {% do returns({'id': result.id or fallback, 'missing': result.missing}) %}
+{% endmacro %}
+
+{# The watched entities as dataset items: [{'text': text, 'members': [[entity_id, kind], ...], 'missing': icon}, ...].
    The text is `II|name|state` (docs/data-model.md#line-format): II is the line icon's id in hex, the entity's
-   own icon when the firmware has it (greenlight_line_icon), else the rule's (00 alert-circle, 01
+   own icon or HA's default one when the firmware has it (greenlight_line_icon), else the rule's (00 alert-circle, 01
    dots-horizontal, 02 door-open, 04 window-open, 08 lock-open-variant, 09 shield-off, 0D lightbulb-on,
    13 remote, 16 air-conditioner, 27 water), then the name and a one- or two-word state. More than max_lines items: the first
    max_lines - 1 stay and the last line is a fixed catch-all whose members are all the others. The name is cut
@@ -49,9 +112,11 @@
   {%- set found = namespace(items=[]) -%}
   {%- for alarm in states.alarm_control_panel | rejectattr('entity_id', 'in', excluded) | sort(attribute='entity_id') -%}
     {%- set found.items = found.items + [
-          {'icon': line_icon(alarm, '09'), 'name': entity_name(alarm.entity_id, fallback=true), 'state': 'kikapcsolva',
+          {'icon': line_icon(alarm, 'alarm_control_panel.disarmed', '09'),
+           'name': entity_name(alarm.entity_id, fallback=true), 'state': 'kikapcsolva',
            'members': [[alarm.entity_id, 'disarmed']]},
-          {'icon': line_icon(alarm, '09'), 'name': entity_name(alarm.entity_id, fallback=true), 'state': 'ismeretlen',
+          {'icon': line_icon(alarm, 'alarm_control_panel.unknown', '09'),
+           'name': entity_name(alarm.entity_id, fallback=true), 'state': 'ismeretlen',
            'members': [[alarm.entity_id, 'alarm_unknown']]}] -%}
   {%- endfor -%}
   {%- set binary_sensors = states.binary_sensor | rejectattr('entity_id', 'in', excluded)
@@ -60,7 +125,7 @@
                                                 ('lock', '08', 'nyitva'), ('door', '02', 'nyitva'),
                                                 ('window', '04', 'nyitva')] -%}
     {%- for sensor in binary_sensors | selectattr('attributes.device_class', 'eq', device_class) -%}
-      {%- set found.items = found.items + [{'icon': line_icon(sensor, icon),
+      {%- set found.items = found.items + [{'icon': line_icon(sensor, 'binary_sensor.' ~ device_class, icon),
                                             'name': entity_name(sensor.entity_id, fallback=true),
                                             'state': problem_state, 'members': [[sensor.entity_id, 'on']]}] -%}
     {%- endfor -%}
@@ -68,19 +133,20 @@
   {#- light groups carry an entity_id attribute; their members are listed anyway -#}
   {%- for light in states.light | rejectattr('entity_id', 'in', excluded) | rejectattr('attributes.entity_id', 'defined')
                    | sort(attribute='entity_id') -%}
-    {%- set found.items = found.items + [{'icon': line_icon(light, '0D'),
+    {%- set found.items = found.items + [{'icon': line_icon(light, 'light', '0D'),
                                           'name': entity_name(light.entity_id, fallback=true), 'state': 'be',
                                           'members': [[light.entity_id, 'on']]}] -%}
   {%- endfor -%}
-  {#- air conditioners: matched by entity_id like the dashboard, their device class is only `power` -#}
+  {#- air conditioners: matched by entity_id like the dashboard, their device class is only `power`,
+      so HA's default icon would be a plug -#}
   {%- for ac in states.binary_sensor | rejectattr('entity_id', 'in', excluded) | selectattr('entity_id', 'search', '_ac_on$')
                 | sort(attribute='entity_id') -%}
-    {%- set found.items = found.items + [{'icon': line_icon(ac, '16'),
+    {%- set found.items = found.items + [{'icon': line_icon(ac, '', '16'),
                                           'name': entity_name(ac.entity_id, fallback=true), 'state': 'be',
                                           'members': [[ac.entity_id, 'on']]}] -%}
   {%- endfor -%}
   {%- for remote in states.remote | rejectattr('entity_id', 'in', excluded) | sort(attribute='entity_id') -%}
-    {%- set found.items = found.items + [{'icon': line_icon(remote, '13'),
+    {%- set found.items = found.items + [{'icon': line_icon(remote, 'remote', '13'),
                                           'name': entity_name(remote.entity_id, fallback=true), 'state': 'be',
                                           'members': [[remote.entity_id, 'not_off']]}] -%}
   {%- endfor -%}
@@ -91,7 +157,8 @@
       {%- set rest.members = rest.members + item.members -%}
     {%- endfor -%}
     {%- set found.items = found.items[:max_lines - 1]
-                          + [{'icon': '01', 'name': '…és még több', 'state': '', 'members': rest.members}] -%}
+                          + [{'icon': {'id': '01', 'missing': ''}, 'name': '…és még több', 'state': '',
+                              'members': rest.members}] -%}
   {%- endif -%}
 
   {%- set result = namespace(items=[]) -%}
@@ -110,7 +177,8 @@
         {%- set cut.bytes = cut.bytes + char_bytes -%}
       {%- endif -%}
     {%- endfor -%}
-    {%- set result.items = result.items + [{'text': item.icon ~ '|' ~ cut.name ~ tail, 'members': item.members}] -%}
+    {%- set result.items = result.items + [{'text': item.icon.id ~ '|' ~ cut.name ~ tail, 'members': item.members,
+                                          'missing': item.icon.missing}] -%}
   {%- endfor -%}
   {% do returns(result.items) %}
 {% endmacro %}
