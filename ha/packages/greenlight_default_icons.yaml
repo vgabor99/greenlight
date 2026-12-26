@@ -1,0 +1,70 @@
+# config/packages/greenlight_default_icons.yaml (source: greenlight repo, ha/packages/)
+# HA's default icons for the lines of the Greenlight display. Templates cannot see them: the browser adds them.
+# Everything about how they are read is in this file. The rest of Greenlight only uses the attribute `icons` of
+# sensor.greenlight_default_icons: a map from a key (below) to an icon name without `mdi:`. Any key, or the whole
+# attribute, may be missing.
+
+command_line:
+  # Reads the icons.json files of the installed HA, when HA starts and once a day. A key that cannot be read is
+  # left out. wanted: key -> domain, device class ("_" = none), the state in which the line is shown.
+  - sensor:
+      name: Greenlight default icons source
+      unique_id: greenlight_default_icons_source
+      scan_interval: 86400
+      command_timeout: 30
+      command: |
+        python3 -c '
+        import importlib.util, json, pathlib
+        wanted = dict([
+            ("binary_sensor.window", ("binary_sensor", "window", "on")),
+            ("binary_sensor.door", ("binary_sensor", "door", "on")),
+            ("binary_sensor.lock", ("binary_sensor", "lock", "on")),
+            ("binary_sensor.moisture", ("binary_sensor", "moisture", "on")),
+            ("binary_sensor.problem", ("binary_sensor", "problem", "on")),
+            ("light", ("light", "_", "on")),
+            ("remote", ("remote", "_", "on")),
+            ("alarm_control_panel.disarmed", ("alarm_control_panel", "_", "disarmed")),
+            ("alarm_control_panel.unknown", ("alarm_control_panel", "_", "unknown")),
+        ])
+        icons = dict()
+        for key, (domain, device_class, state) in wanted.items():
+            try:
+                root = pathlib.Path(importlib.util.find_spec("homeassistant").origin).parent
+                text = (root / "components" / domain / "icons.json").read_text(encoding="utf-8")
+                entry = json.loads(text)["entity_component"][device_class]
+                icon = entry.get("state", dict()).get(state, entry["default"])
+                if icon.startswith("mdi:"):
+                    icons[key] = icon[4:]
+            except Exception:
+                pass
+        print(json.dumps(dict(icons=icons)))
+        '
+      value_template: "{{ value_json.icons | count }}"
+      json_attributes:
+        - icons
+
+template:
+  # The last good map: a failed read changes nothing, a partial one only the keys it has. Restored after a restart.
+  - triggers:
+      - trigger: state
+        entity_id: sensor.greenlight_default_icons_source
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    conditions:
+      - condition: template
+        value_template: >
+          {% set icons = state_attr('sensor.greenlight_default_icons_source', 'icons') %}
+          {{ icons is mapping and icons | count > 0 }}
+    sensor:
+      # state: the number of icons in the map
+      - name: Greenlight default icons
+        unique_id: greenlight_default_icons
+        state: >
+          {{ dict(state_attr('sensor.greenlight_default_icons', 'icons') or {},
+                  **state_attr('sensor.greenlight_default_icons_source', 'icons')) | count }}
+        attributes:
+          icons: >
+            {{ dict(state_attr('sensor.greenlight_default_icons', 'icons') or {},
+                    **state_attr('sensor.greenlight_default_icons_source', 'icons')) }}
