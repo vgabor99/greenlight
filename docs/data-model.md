@@ -110,7 +110,14 @@ lines need no reflash. The ids HA uses today: [home-assistant.md](home-assistant
 | 37 | molecule-co2 | 70 | meter-electric | A9 | soundbar | E2 | arrow-right |
 | 38 | gas-burner | 71 | transmission-tower | AA | audio-video | | |
 
-No alert markers on line icons (`fridge`, not `fridge-alert`): the device is an alert device already.
+What is in the set (an id has 2 hex digits, so at most 256 icons fit):
+
+- HA's default icons for the active state of binary sensors are all in, so a new rule needs no flash.
+- No alert markers (`fridge`, not `fridge-alert`): the device is an alert device already.
+- No closed or off shapes (`garage`, `lock`): a line is shown only while something is open, on or wrong, so a closed
+  drawing says the opposite.
+- An outline icon is in only when it has no filled version in the set or looks different (`battery-outline`). HA's
+  templates show the filled one for the others ([home-assistant.md](home-assistant.md#dataset)).
 
 ## View
 

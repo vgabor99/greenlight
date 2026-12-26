@@ -24,10 +24,6 @@ Research and bench logs (dated, kept as recorded):
   for more.
 - [research/wake-delivery-bench.md](research/wake-delivery-bench.md): frame losses right after a wake, measured.
 
-Plans (drafts, not implemented; deleted when done):
-
-- [plans/ha-icons.md](plans/ha-icons.md): show the icons HA shows, and a larger icon set.
-
 Build and coding conventions are in [CLAUDE.md](../CLAUDE.md).
 
 ## How-to
