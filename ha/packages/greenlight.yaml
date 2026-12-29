@@ -95,6 +95,15 @@ automation:
                  and now() - w < timedelta(seconds=90) }}
       - condition: template
         value_template: "{{ states('sensor.greenlight_dataset') | int(0) > 0 }}"
+      # the device's values are unknown for a while after an HA restart: that is neither a wake nor another dataset
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id:
+              - sensor.gf_lobby_greenlight_dataset_hash
+              - sensor.gf_lobby_greenlight_wake_count
+            match: any
+            state: [unknown, unavailable]
     variables:
       topic: zigbee2mqtt/gf_lobby_greenlight/set
       device_ds: sensor.gf_lobby_greenlight_dataset_hash

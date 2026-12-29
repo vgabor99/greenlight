@@ -108,6 +108,10 @@ than 90 s ago. The second part covers the few seconds between the wake counter a
 follows it ([zigbee.md](zigbee.md#when-the-device-reports)); without it a change in that gap was dropped. If
 `awake` = false was lost, HA keeps pushing (and Z2M logs failed sends) for up to 90 s.
 
+**No push while the device's values are unknown**: nothing is sent while the wake counter or `dataset_hash` is
+`unknown` or `unavailable`, as after a Home Assistant restart, until Z2M publishes the device's state again
+([why](history.md#lessons)).
+
 **Acknowledgement and resend**: after each write, wait for `shown_view_id` == `view_id` (or `dataset_hash` ==
 `ds_hash`) for up to 20 s, since a write right after a wake can take a
 [Z2M recovery](zigbee.md#frame-size-and-polling) of up to 13 s. If it

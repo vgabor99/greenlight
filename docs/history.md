@@ -145,6 +145,10 @@ What was tried on the SSD1683 panel and did not work (what works is in
 - **HA's awake gap**: `awake` = true follows the wake counter by a few seconds (8 s seen). A lamp turned on 4.4 s
   after a wake never reached the panel (2026-10-29) until the automation's gate also accepted "the wake counter
   changed after `awake` did".
+- **An HA restart looked like a wake with another dataset**: the wake counter became `unknown` 12 ms after `awake`
+  did, which opened the automation's gate, and an `unknown` `dataset_hash` counted as 0. HA sent the whole dataset
+  twice (64 writes) to the sleeping device, and the next two wakes lasted 50 s and 130 s (2026-12-29). The
+  automation now sends nothing while these values are unknown.
 - **Z2M converter files must belong to Z2M's user**: with root ownership loading fails with `EACCES`
   ("Invalid external converter ... was ignored").
 - **A full hex framebuffer dump took 3 s per frame** on the console and made HA's dataset commits time out;
